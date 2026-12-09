@@ -1,0 +1,122 @@
+{
+  "schema": "branch_lineage_t74_seed_v1",
+  "requirement_ids": ["LP01", "LP02", "LP03", "LP04", "LP05", "RW01", "RW02", "TR02"],
+  "description": "Cây phả hệ 5 cột save_meta (T74) kèm sidecar user_notes.sqlite (T70-T73) và nhánh B_Verified vs B_Early để kiểm chứng T73/GL12.",
+  "saves": [
+    {
+      "save_meta": {
+        "save_id": "save_root_001",
+        "schema_version": 1,
+        "revision": 12,
+        "turn_counter": 12,
+        "lineage_root_id": "save_root_001",
+        "parent_save_id": null,
+        "parent_revision": null,
+        "parent_turn_id": null,
+        "branch_kind": "root",
+        "branch_note": "Nhánh gốc chính tuyến"
+      }
+    },
+    {
+      "save_meta": {
+        "save_id": "save_choice_002",
+        "schema_version": 1,
+        "revision": 8,
+        "turn_counter": 8,
+        "lineage_root_id": "save_root_001",
+        "parent_save_id": "save_root_001",
+        "parent_revision": 4,
+        "parent_turn_id": 4,
+        "branch_kind": "before_turn_choice",
+        "branch_note": "Ghi chú riêng mật"
+      },
+      "knowledge_flags": {
+        "has_ev_reveal_002": false
+      }
+    },
+    {
+      "save_meta": {
+        "save_id": "save_snap_003",
+        "schema_version": 1,
+        "revision": 12,
+        "turn_counter": 12,
+        "lineage_root_id": "save_root_001",
+        "parent_save_id": "save_root_001",
+        "parent_revision": 5,
+        "parent_turn_id": 5,
+        "branch_kind": "committed_snapshot",
+        "branch_note": "Nhánh đã xác minh sự kiện 002"
+      },
+      "knowledge_flags": {
+        "has_ev_reveal_002": true
+      }
+    },
+    {
+      "save_meta": {
+        "save_id": "save_imported_004",
+        "schema_version": 1,
+        "revision": 12,
+        "turn_counter": 12,
+        "lineage_root_id": "save_root_001",
+        "parent_save_id": "save_snap_003",
+        "parent_revision": 12,
+        "parent_turn_id": 12,
+        "branch_kind": "imported_zip",
+        "branch_note": null
+      }
+    }
+  ],
+  "user_notes_sidecar": {
+    "recap_view_state": [
+      { "save_id": "save_choice_002", "revision": 8, "dismissed": false },
+      { "save_id": "save_snap_003", "revision": 12, "dismissed": true }
+    ],
+    "player_bookmarks": [
+      {
+        "bookmark_id": "bm_001",
+        "save_id": "save_root_001",
+        "turn_id": 4,
+        "message_id": "msg_012",
+        "block_ordinal": 2,
+        "source_revision": 4,
+        "note": "Lò đan hỏng + Bình thuốc này giải độc"
+      }
+    ],
+    "ai_misread_reports": [
+      {
+        "report_id": "mr_001",
+        "save_id": "save_root_001",
+        "turn_id": 8,
+        "request_id": "req_008",
+        "revision": 8,
+        "message_id": "msg_024",
+        "block_ordinal": 1,
+        "issue_kind": "ForgotFact",
+        "user_note": "Quên chiếc chìa khóa"
+      }
+    ],
+    "mystery_questions": [
+      {
+        "question_id": "mq_001",
+        "save_id": "save_snap_003",
+        "question_text": "002 có đang che giấu thân phận không?",
+        "linked_claim_id": "claim_002"
+      }
+    ],
+    "mystery_clues": [
+      {
+        "clue_id": "mc_001",
+        "question_id": "mq_001",
+        "claim_id": "claim_002",
+        "verification_state": { "ConfirmedByEvent": { "event_id": "ev_reveal_002" } },
+        "expected_display_on_save_snap_003": "Đã xác minh",
+        "expected_display_on_save_choice_002": "Chưa rõ"
+      }
+    ]
+  },
+  "deleted_parent_scenario": {
+    "delete_save_id": "save_root_001",
+    "expected_placeholder_label": "Nhánh gốc đã xóa / không khả dụng",
+    "surviving_children": ["save_choice_002", "save_snap_003"]
+  }
+}

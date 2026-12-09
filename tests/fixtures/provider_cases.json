@@ -1,0 +1,99 @@
+{
+  "standard_move_final_result": "{\n  \"protocol_version\": 2,\n  \"type\": \"final_result\",\n  \"request_id\": \"turn_m1_move_001\",\n  \"loop_flag\": \"loop_1\",\n  \"base_revision\": 1,\n  \"blocks\": [\n    {\n      \"id\": \"b1\",\n      \"kind\": \"action\",\n      \"text\": \"Ngươi rời khỏi Sơn Môn, men theo bậc đá tiến vào Ngoại Viện. Trước sân đã thấy đệ tử 002 đứng chờ.\",\n      \"reader_visibility\": \"player_scene\",\n      \"known_by_entity_ids\": [\"player_1\"]\n    }\n  ],\n  \"action_result\": {\"status\": \"success\", \"summary\": \"Di chuyển từ Sơn Môn sang Ngoại Viện\"},\n  \"plan\": {\n    \"nodes\": [\n      {\n        \"id\": \"n1\",\n        \"actor_id\": \"player_1\",\n        \"intent\": {\"type\": \"move\", \"to_location_id\": \"loc_outer_courtyard\"},\n        \"depends_on\": []\n      }\n    ],\n    \"goal\": \"Di chuyển tới Ngoại Viện\"\n  },\n  \"proposed_outcomes\": {\n    \"elapsed_game_ms\": 3000,\n    \"nodes\": [{\"plan_node_id\": \"n1\", \"status\": \"success\"}]\n  },\n  \"state_updates\": [\n    {\n      \"type\": \"move_character\",\n      \"source_plan_node_id\": \"n1\",\n      \"character_id\": \"player_1\",\n      \"from_location_id\": \"loc_sect_gate\",\n      \"to_location_id\": \"loc_outer_courtyard\"\n    }\n  ],\n  \"entities\": [],\n  \"scene_updates\": {},\n  \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []},\n  \"cited_files\": [\"world/player/status.md\", \"world/locations/loc_sect_gate.md\"],\n  \"simulation_receipt_id\": null,\n  \"suggested_actions\": []\n}",
+  "need_files_first_round": "{\n  \"protocol_version\": 2,\n  \"type\": \"need_files\",\n  \"request_id\": \"turn_m1_move_001\",\n  \"loop_flag\": \"loop_1\",\n  \"files\": [\n    \"world/player/status.md\",\n    \"world/locations/loc_sect_gate.md\"\n  ],\n  \"reason\": \"Cần kiểm tra trạng thái người chơi và lối đi tại Sơn Môn\"\n}",
+  "need_files_second_round": "{\n  \"protocol_version\": 2,\n  \"type\": \"need_files\",\n  \"request_id\": \"turn_m1_move_001\",\n  \"loop_flag\": \"loop_2\",\n  \"files\": [\n    \"world/npcs/npc_002.md\"\n  ],\n  \"reason\": \"Cần kiểm tra nhân vật NPC 002 tại Ngoại Viện\"\n}",
+  "need_files_third_round_final": "{\n  \"protocol_version\": 2,\n  \"type\": \"final_result\",\n  \"request_id\": \"turn_m1_move_001\",\n  \"loop_flag\": \"loop_3\",\n  \"base_revision\": 1,\n  \"blocks\": [\n    {\n      \"id\": \"b1\",\n      \"kind\": \"action\",\n      \"text\": \"Ngươi sải bước qua cánh cổng Sơn Môn, từng bậc đá rêu phong lùi dần về phía sau. Đến Ngoại Viện, đệ tử 002 mỉm cười gật đầu chào đón.\",\n      \"reader_visibility\": \"player_scene\",\n      \"known_by_entity_ids\": [\"player_1\"]\n    }\n  ],\n  \"action_result\": {\"status\": \"success\", \"summary\": \"Di chuyển hoàn tất sang Ngoại Viện sau khi tra cứu thông tin\"\n  },\n  \"plan\": {\n    \"nodes\": [\n      {\n        \"id\": \"n1\",\n        \"actor_id\": \"player_1\",\n        \"intent\": {\"type\": \"move\", \"to_location_id\": \"loc_outer_courtyard\"},\n        \"depends_on\": []\n      }\n    ],\n    \"goal\": \"Di chuyển tới Ngoại Viện\"\n  },\n  \"proposed_outcomes\": {\n    \"elapsed_game_ms\": 3000,\n    \"nodes\": [{\"plan_node_id\": \"n1\", \"status\": \"success\"}]\n  },\n  \"state_updates\": [\n    {\n      \"type\": \"move_character\",\n      \"source_plan_node_id\": \"n1\",\n      \"character_id\": \"player_1\",\n      \"from_location_id\": \"loc_sect_gate\",\n      \"to_location_id\": \"loc_outer_courtyard\"\n    }\n  ],\n  \"entities\": [],\n  \"scene_updates\": {},\n  \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []},\n  \"cited_files\": [\"world/player/status.md\", \"world/locations/loc_sect_gate.md\", \"world/npcs/npc_002.md\"],\n  \"simulation_receipt_id\": null,\n  \"suggested_actions\": []\n}",
+  "need_simulation_round5": "{\n  \"protocol_version\": 2,\n  \"type\": \"need_simulation\",\n  \"request_id\": \"turn_combat_001\",\n  \"loop_flag\": \"loop_5\",\n  \"plan\": {\n    \"nodes\": [\n      {\n        \"id\": \"node_attack_1\",\n        \"actor_id\": \"player_1\",\n        \"intent\": {\n          \"type\": \"attack\",\n          \"target_id\": \"npc_002\"\n        },\n        \"depends_on\": []\n      }\n    ],\n    \"goal\": \"Tấn công đệ tử ngoại môn\"\n  },\n  \"reason\": \"Cần tính toán sát thương và phản kích qua TimelineScheduler và RNG.\"\n}",
+  "final_result_simulated_round6": "{\n  \"protocol_version\": 2,\n  \"type\": \"final_result\",\n  \"request_id\": \"turn_combat_001\",\n  \"loop_flag\": \"loop_6\",\n  \"base_revision\": 5,\n  \"simulation_receipt_id\": \"sim_receipt_combat_001\",\n  \"blocks\": [\n    {\n      \"id\": \"b1\",\n      \"kind\": \"action\",\n      \"text\": \"Ngươi rút kiếm xuất chiêu như chớp. Đệ tử trực cổng 002 trúng kiếm lảo đảo lùi lại, mất 35 sinh lực.\",\n      \"reader_visibility\": \"player_scene\",\n      \"known_by_entity_ids\": [\"player_1\"]\n    }\n  ],\n  \"action_result\": {\n    \"status\": \"success\",\n    \"summary\": \"Tấn công trúng mục tiêu, gây 35 sát thương\"\n  },\n  \"plan\": {\n    \"nodes\": [\n      {\n        \"id\": \"node_attack_1\",\n        \"actor_id\": \"player_1\",\n        \"intent\": {\n          \"type\": \"attack\",\n          \"target_id\": \"npc_002\"\n        },\n        \"depends_on\": []\n      }\n    ],\n    \"goal\": \"Tấn công đệ tử ngoại môn\"\n  },\n  \"proposed_outcomes\": {\n    \"elapsed_game_ms\": 2000,\n    \"nodes\": [{\"plan_node_id\": \"node_attack_1\", \"status\": \"success\"}]\n  },\n  \"state_updates\": [\n    {\n      \"type\": \"stat_delta\",\n      \"source_plan_node_id\": \"node_attack_1\",\n      \"character_id\": \"npc_002\",\n      \"stat\": \"hp\",\n      \"delta\": -35\n    }\n  ],\n  \"entities\": [],\n  \"scene_updates\": {},\n  \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []},\n  \"cited_files\": [],\n  \"suggested_actions\": []\n}",
+  "malformed_duplicate_keys": "{\"protocol_version\": 2, \"type\": \"final_result\", \"type\": \"need_files\"}",
+  "malformed_trailing_text": "{\"protocol_version\": 2, \"type\": \"final_result\"} Hy vọng bạn thích phản hồi này!",
+  "jn01_markdown_fence": "```json\n{\n  \"protocol_version\": 2,\n  \"type\": \"final_result\",\n  \"request_id\": \"turn_jn01_001\",\n  \"loop_flag\": \"loop_1\",\n  \"base_revision\": 1,\n  \"blocks\": [{\"id\": \"b1\", \"kind\": \"action\", \"text\": \"Hành động hợp lệ bọc trong markdown fence.\", \"reader_visibility\": \"player_scene\", \"known_by_entity_ids\": [\"player_1\"]}],\n  \"action_result\": {\"status\": \"success\", \"summary\": \"Xong\"},\n  \"plan\": {\"nodes\": [], \"goal\": \"Không\"},\n  \"proposed_outcomes\": {\"elapsed_game_ms\": 1000, \"nodes\": []},\n  \"state_updates\": [],\n  \"entities\": [],\n  \"scene_updates\": {},\n  \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []},\n  \"cited_files\": [],\n  \"simulation_receipt_id\": null,\n  \"suggested_actions\": []\n}\n```",
+  "jn01_utf8_bom": "\uFEFF{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_bom_001\", \"loop_flag\": \"loop_1\", \"base_revision\": 1, \"blocks\": [{\"id\": \"b1\", \"kind\": \"action\", \"text\": \"Bắt đầu bằng UTF-8 BOM.\", \"reader_visibility\": \"player_scene\", \"known_by_entity_ids\": []}], \"action_result\": {\"status\": \"success\", \"summary\": \"OK\"}, \"plan\": {\"nodes\": [], \"goal\": \"\"}, \"proposed_outcomes\": {\"elapsed_game_ms\": 1000, \"nodes\": []}, \"state_updates\": [], \"entities\": [], \"scene_updates\": {}, \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []}, \"cited_files\": [], \"simulation_receipt_id\": null, \"suggested_actions\": []}",
+  "jn02_prose_newlines": "{\n  \"protocol_version\": 2,\n  \"type\": \"final_result\",\n  \"request_id\": \"turn_jn02_001\",\n  \"loop_flag\": \"loop_1\",\n  \"base_revision\": 1,\n  \"blocks\": [\n    {\n      \"id\": \"b1\",\n      \"kind\": \"action\",\n      \"text\": \"Dòng một.\\nDòng hai xuống dòng bình thường.\",\n      \"reader_visibility\": \"player_scene\",\n      \"known_by_entity_ids\": []\n    }\n  ],\n  \"action_result\": {\"status\": \"success\", \"summary\": \"Hoàn thành\"},\n  \"plan\": {\"nodes\": [], \"goal\": \"\"},\n  \"proposed_outcomes\": {\"elapsed_game_ms\": 1000, \"nodes\": []},\n  \"state_updates\": [],\n  \"entities\": [],\n  \"scene_updates\": {},\n  \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []},\n  \"cited_files\": [],\n  \"simulation_receipt_id\": null,\n  \"suggested_actions\": []\n}",
+  "jn02_control_char_in_id": "{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_gl01\\u0000bad\", \"loop_flag\": \"loop_1\", \"base_revision\": 1}",
+  "jn03_ambiguous_quotes": "{\"protocol_version\": 2, \"type\": \"need_files\", \"request_id\": \"turn_jn03_001\", \"loop_flag\": \"loop_1\", \"files\": [\"file_001\"], \"reason\": \"Hắn nói \\\"ngươi không thể qua\\\", rồi rút đao.\"}",
+  "jn03_trailing_prose": "{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_trail_001\", \"loop_flag\": \"loop_1\", \"base_revision\": 1, \"blocks\": [], \"action_result\": {\"status\": \"success\", \"summary\": \"\"}, \"plan\": {\"nodes\": [], \"goal\": \"\"}, \"proposed_outcomes\": {\"elapsed_game_ms\": 0, \"nodes\": []}, \"state_updates\": [], \"entities\": [], \"scene_updates\": {}, \"memory_updates\": {\"facts\": [], \"claims\": [], \"beliefs\": []}, \"cited_files\": [], \"simulation_receipt_id\": null, \"suggested_actions\": []}\nĐây là ghi chú ngoài lề.",
+  "jn04_truncated_json": "{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_jn04_001\", \"loop_flag\": \"loop_1\", \"base_revision\": 1, \"blocks\": [{\"id\": \"b1\", \"kind\": \"action\", \"text\": \"Ngươi đang đi thì bỗng",
+  "jn04_multiple_root_objects": "{\"protocol_version\": 2, \"type\": \"need_files\", \"files\": [\"f1\"]} {\"protocol_version\": 2, \"type\": \"final_result\"}",
+  "http_401_unauthorized": "{\"error\": {\"message\": \"Incorrect API key provided.\", \"type\": \"invalid_request_error\", \"code\": \"invalid_api_key\"}}",
+  "http_403_forbidden": "{\"error\": {\"message\": \"User does not have access to model.\", \"type\": \"insufficient_quota_or_permissions\", \"code\": \"model_access_denied\"}}",
+  "http_429_rate_limit": "{\"error\": {\"message\": \"Rate limit reached for requests per minute (RPM). Please back off.\", \"type\": \"requests\", \"code\": \"rate_limit_exceeded\"}}",
+  "http_500_server_error": "{\"error\": {\"message\": \"The server experienced an internal error.\", \"type\": \"server_error\", \"code\": \"internal_server_error\"}}",
+  "cases": [
+    {
+      "case_id": "TC_MOVE_1CALL",
+      "requirement_refs": ["LOOP02", "P01", "GL01"],
+      "description": "Di chuyển 1-call thành công ở M1 từ Sơn Môn sang Ngoại Viện",
+      "http_status": 200,
+      "http_headers": { "Content-Type": "application/json" },
+      "raw_response_body": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"turn_m1_move_001\",\"loop_flag\":\"loop_1\",\"base_revision\":1,\"blocks\":[{\"id\":\"b1\",\"kind\":\"action\",\"text\":\"Ngươi rời khỏi Sơn Môn, men theo bậc đá tiến vào Ngoại Viện. Trước sân đã thấy đệ tử 002 đứng chờ.\",\"reader_visibility\":\"player_scene\",\"known_by_entity_ids\":[\"player_1\"]}],\"action_result\":{\"status\":\"success\",\"summary\":\"Di chuyển từ Sơn Môn sang Ngoại Viện\"},\"plan\":{\"nodes\":[{\"id\":\"n1\",\"actor_id\":\"player_1\",\"intent\":{\"type\":\"move\",\"to_location_id\":\"loc_outer_courtyard\"},\"depends_on\":[]}],\"goal\":\"Di chuyển tới Ngoại Viện\"},\"proposed_outcomes\":{\"elapsed_game_ms\":3000,\"nodes\":[{\"plan_node_id\":\"n1\",\"status\":\"success\"}]},\"state_updates\":[{\"type\":\"move_character\",\"source_plan_node_id\":\"n1\",\"character_id\":\"player_1\",\"from_location_id\":\"loc_sect_gate\",\"to_location_id\":\"loc_outer_courtyard\"}],\"entities\":[],\"scene_updates\":{},\"memory_updates\":{\"facts\":[],\"claims\":[],\"beliefs\":[]},\"cited_files\":[\"world/player/status.md\",\"world/locations/loc_sect_gate.md\"],\"simulation_receipt_id\":null,\"suggested_actions\":[]}",
+      "expected_outcome": {
+        "status": "success",
+        "error_code": null,
+        "parsed_type": "final_result",
+        "loop_flag": "loop_1",
+        "request_id": "turn_m1_move_001"
+      }
+    },
+    {
+      "case_id": "TC_HTTP_401",
+      "requirement_refs": ["P01"],
+      "description": "HTTP 401 Unauthorized từ chối key, không retry mù",
+      "http_status": 401,
+      "http_headers": { "Content-Type": "application/json" },
+      "raw_response_body": "{\"error\": {\"message\": \"Incorrect API key provided.\", \"type\": \"invalid_request_error\", \"code\": \"invalid_api_key\"}}",
+      "expected_outcome": {
+        "status": "adapter_error",
+        "error_code": "UNAUTHORIZED",
+        "parsed_type": null,
+        "loop_flag": null,
+        "request_id": null
+      }
+    },
+    {
+      "case_id": "TC_HTTP_429",
+      "requirement_refs": ["P02"],
+      "description": "HTTP 429 Rate Limit có header Retry-After",
+      "http_status": 429,
+      "http_headers": { "Content-Type": "application/json", "Retry-After": "2" },
+      "raw_response_body": "{\"error\": {\"message\": \"Rate limit reached for requests per minute (RPM). Please back off.\", \"type\": \"requests\", \"code\": \"rate_limit_exceeded\"}}",
+      "expected_outcome": {
+        "status": "adapter_error",
+        "error_code": "RATE_LIMIT_EXCEEDED",
+        "parsed_type": null,
+        "loop_flag": null,
+        "request_id": null
+      }
+    },
+    {
+      "case_id": "TC_JN01_FENCE",
+      "requirement_refs": ["JN01"],
+      "description": "Phản hồi bọc trong markdown fence, normalizer bóc gỡ và parse thành công",
+      "http_status": 200,
+      "http_headers": { "Content-Type": "application/json" },
+      "raw_response_body": "```json\n{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"turn_jn01_001\",\"loop_flag\":\"loop_1\",\"base_revision\":1,\"blocks\":[{\"id\":\"b1\",\"kind\":\"action\",\"text\":\"Hành động hợp lệ.\",\"reader_visibility\":\"player_scene\",\"known_by_entity_ids\":[]}],\"action_result\":{\"status\":\"success\",\"summary\":\"Xong\"},\"plan\":{\"nodes\":[],\"goal\":\"\"},\"proposed_outcomes\":{\"elapsed_game_ms\":1000,\"nodes\":[]},\"state_updates\":[],\"entities\":[],\"scene_updates\":{},\"memory_updates\":{\"facts\":[],\"claims\":[],\"beliefs\":[]},\"cited_files\":[],\"simulation_receipt_id\":null,\"suggested_actions\":[]}\n```",
+      "expected_outcome": {
+        "status": "normalizer_repaired",
+        "error_code": null,
+        "parsed_type": "final_result",
+        "loop_flag": "loop_1",
+        "request_id": "turn_jn01_001"
+      }
+    },
+    {
+      "case_id": "TC_GL01_CONTROL_CHAR",
+      "requirement_refs": ["GL01", "JN02"],
+      "description": "Ký tự điều khiển NUL trong ID bị từ chối ngay lập tức",
+      "http_status": 200,
+      "http_headers": { "Content-Type": "application/json" },
+      "raw_response_body": "{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_gl01\\u0000bad\", \"loop_flag\": \"loop_1\", \"base_revision\": 1}",
+      "expected_outcome": {
+        "status": "rejected",
+        "error_code": "INVALID_CONTROL_CHAR_IN_CONTROL_FIELD",
+        "parsed_type": null,
+        "loop_flag": "loop_1",
+        "request_id": null
+      }
+    }
+  ]
+}

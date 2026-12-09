@@ -1,0 +1,833 @@
+{
+  "tier": 1,
+  "cases": [
+    {
+      "id": "E2E-FA01-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA01"],
+      "requirement_ids": ["US01", "T18"],
+      "title": "WorldSetupView generates valid WorldDraft preview without creating active save",
+      "readiness": "M2",
+      "preconditions": "Clean data root; configured mock AI profile returning valid WorldDraft JSON (3 locations, 5 NPCs, valid tu_tien_co_ban rule pack).",
+      "stimulus": {
+        "kind": "ui_and_mock_http",
+        "steps": [
+          "Open Màn chơi mới… (Ctrl+N) in WorldSetupView.",
+          "Select template tu_tien_co_ban, enter custom world tone/description and player character name 'Lâm Phong', age 18.",
+          "Click Tạo bản xem trước."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "preview_ready",
+        "invariants": [
+          "Progress indicator appears during AI request.",
+          "Preview screen renders proposed locations (3), NPCs (5), player profile, and supported mechanics.",
+          "Save list still shows 0 new saves and Draft is clearly labeled Bản nháp chưa bắt đầu."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA01-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA01"],
+      "requirement_ids": ["US01", "T16"],
+      "title": "Regenerate WorldDraft resolves temp refs and leaves saves directory unchanged",
+      "readiness": "M2",
+      "preconditions": "In WorldSetupView with valid draft preview on screen.",
+      "stimulus": {
+        "kind": "ui_and_mock_http",
+        "steps": [
+          "Inspect preview details.",
+          "Click Tạo lại with updated prompt description; mock AI returns a revised WorldDraft with temp refs (tmp_loc_1..4, tmp_npc_1..5) and valid edges."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "preview_updated",
+        "invariants": [
+          "Preview updates to the 4 new locations and 5 NPCs.",
+          "All temp refs resolve cleanly in preview.",
+          "No active save exists yet on disk (saves/ unchanged)."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA01-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA01"],
+      "requirement_ids": ["T16", "T18"],
+      "title": "WorldDraft preview explicitly reports unsupported mechanics before confirmation",
+      "readiness": "M2",
+      "preconditions": "User enters lore requesting unsupported mechanics: 'Thế giới có quay ngược thời gian vô hạn và kinh tế không dùng tiền'.",
+      "stimulus": {
+        "kind": "ui_and_mock_http",
+        "steps": [
+          "Submit draft generation with mock AI returning a WorldDraft flagging unsupported_mechanics alongside supported tu_tien_co_ban rules."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "preview_with_warnings",
+        "invariants": [
+          "Preview screen visibly displays a warning listing unsupported mechanics ('quay ngược thời gian', 'kinh tế không tiền').",
+          "User can edit or regenerate before confirming."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA01-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA01"],
+      "requirement_ids": ["US01", "T17", "T18"],
+      "title": "Confirming WorldDraft atomically creates 1 save at revision 1 without affecting existing active save",
+      "readiness": "M2",
+      "preconditions": "Existing active save Save_Alpha (revision 5, 3 turns played) is present in saves/; user generates valid draft in WorldSetupView.",
+      "stimulus": {
+        "kind": "ui_and_storage",
+        "steps": [
+          "Click Xác nhận tạo màn chơi once."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "bootstrap_committed",
+        "invariants": [
+          "Exactly 1 new save appears in saves/ with revision = 1 and bootstrap-complete status.",
+          "Game enters Play view at turn 0 with initial scene, lore, and player stats.",
+          "Save_Alpha remains completely untouched at revision 5 with its 3 turns intact."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA01-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA01"],
+      "requirement_ids": ["T17"],
+      "title": "Double confirmation of same WorldDraft is idempotent",
+      "readiness": "M2",
+      "preconditions": "Valid WorldDraft preview ready; ConfirmWorldDraft triggered twice rapidly with the same draft identity.",
+      "stimulus": {
+        "kind": "ui_command_duplicate",
+        "steps": [
+          "Trigger ConfirmWorldDraft twice in rapid succession for the same draft ID."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "idempotent_single_save",
+        "invariants": [
+          "Exactly 1 save directory and 1 save entry are created.",
+          "Second confirmation resolves to the already-created save ID without creating a duplicate save or corrupting metadata."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["US02", "US16", "LOOP02"],
+      "title": "1-call valid final_result commits Move turn with zero extra requests",
+      "readiness": "M1",
+      "preconditions": "Bootstrapped save at revision = 1, player at loc_sect_gate connected to loc_outer_courtyard; mock AI returns valid final_result (loop_flag = loop_1) on first call.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit action 'Đi tới Ngoại Viện' with expected_base_revision = 1."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Mock HTTP server receives exactly 1 API request (loop_1, mode = collect_context).",
+          "UI displays progress -> Completed, narrative block, and system receipt.",
+          "save_meta.revision = 2, player location updated to loc_outer_courtyard, game_time_ms incremented by edge duration."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["US02", "US16", "A01", "LOOP01", "LOOP04", "LOOP09"],
+      "title": "3-call need_files loop reads files with exact revision and commits without 4th narrator call",
+      "readiness": "M2",
+      "preconditions": "Save at revision = 42 with catalog containing status.md (file_001), npc_002.md (file_005), world_control_phone.md (file_007).",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit action 'Kiểm tra thiết bị cùng 002'.",
+          "Mock AI returns Call 1 need_files [file_001, file_005] (loop_1), Call 2 need_files [world/items/world_control_phone.md] (loop_2), Call 3 final_result (loop_3)."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Mock HTTP server receives exactly 3 requests (loop_1, loop_2, loop_3; zero 4th narrator call).",
+          "Call 2 payload includes real UTF-8 content of file_001 and file_005 at source_revision = 42.",
+          "Call 3 payload retains original player action, loaded manifest, file_001/005, and file_007 content.",
+          "Commit bumps save_meta.revision to 43."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["US17", "LOOP14"],
+      "title": "Conservative token accounting tracks resent context when provider omits usage",
+      "readiness": "M2",
+      "preconditions": "Save with turn_limit_tokens = 40000; mock AI omits usage object in responses.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit action where Call 1 (loop_1) requests file_001 and Call 2 (loop_2) returns valid final_result without usage metadata.",
+          "Inspect outgoing loop_control on Call 2 and UI Progress log."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Outgoing loop_control.token_budget reflects conservative total accounting (system + history + resent file_001 + tools + reserved output).",
+          "accounting = 'conservative_estimate' and spent_or_reserved_tokens strictly increases.",
+          "UI progress log clearly indicates estimated budget rather than provider-confirmed cost."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["A04"],
+      "title": "Parallel tool calls in single assistant turn return matching tool_call_ids",
+      "readiness": "M2",
+      "preconditions": "Profile configured for native tool calling; mock AI returns two parallel need_files tool calls (call_id_A, call_id_B), then final_result on round 2.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit action requiring both files."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Call 2 outgoing messages contain two tool result messages matching tool_call_id = 'call_id_A' and 'call_id_B' with real file contents.",
+          "Turn commits cleanly in 2 calls."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["A06", "LOOP06"],
+      "title": "Mechanical mismatch triggers in-loop validation_feedback repair and commits repaired result once",
+      "readiness": "M3",
+      "preconditions": "Player has HP = 50/100 and 1 healing pill (+25 HP). Mock AI Call 1 claims HP = 95/100 (+45) contradicting rule; Call 2 repairs to +25 (75/100).",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit 'Uống đan dược hồi phục'."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "repaired_and_committed",
+        "invariants": [
+          "Call 1 is NOT committed and no draft appears in official transcript.",
+          "Call 2 outgoing request contains structured validation_feedback explaining the stat discrepancy.",
+          "After Call 2, turn commits once with HP = 75/100 and inventory -1."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["LOOP03", "LOOP12"],
+      "title": "Chunked UTF-8 Vietnamese cursor paging counts as progress and empty file returns explicit empty status",
+      "readiness": "M2",
+      "preconditions": "Catalog includes multi-line UTF-8 Vietnamese lore exceeding excerpt cap (truncated=true with cursor) and a 0-byte empty lore file.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit 'Đọc toàn bộ cổ tịch' where mock AI reads chunk 1 (cursor=0), chunk 2 (cursor=next), empty file, then final_result."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Chunk 1 and chunk 2 contain exact UTF-8 Vietnamese bytes without splitting multi-byte characters.",
+          "Reading cursor=next is recorded as progress (does not increment no_progress_rounds).",
+          "Empty file returns status = 'empty' explicitly; turn commits cleanly."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-07",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["LOOP07", "LOOP13", "GL07"],
+      "title": "Pending timeline strike forces requires_simulation=true on speak action and allows single round-5 need_simulation",
+      "readiness": "W5C",
+      "preconditions": "Active scene has an enemy projectile/attack in flight scheduled to impact at +1500 ms. Player submits speak action (3000 ms).",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit 'Ta thử thương lượng với hắn'.",
+          "Mock AI reads 3 rounds (loop_1..loop_3), calls need_simulation at round 5 (mode=finalize), then returns final_result at round 6 referencing the simulation_receipt_id."
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Engine classifies requires_simulation = true due to pending_timeline despite player intent being speak.",
+          "Round 5 permits 1 need_simulation since !receipt_ready and PreflightBudget covers simulation_reserve + final_reserve.",
+          "Round 6 commits final_result matching the locked simulation receipt."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-08",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["LOOP11"],
+      "title": "Transport retry preserves loop_flag while JSON repair increments round and consumes repair quota",
+      "readiness": "M2",
+      "preconditions": "Mock AI returns Attempt 1 (loop_1) -> HTTP 503; Attempt 2 (loop_1) -> malformed JSON; Attempt 3 -> repaired valid final_result.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit turn action under transient 503 followed by malformed JSON."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Attempt 2 (transport retry) keeps loop_flag = 'loop_1' and increments http_attempt = 2.",
+          "Attempt 3 (JSON repair) increments round = 2 (loop_flag = 'loop_2') and consumes 1 repair quota.",
+          "All attempts count toward turn_limit_tokens and max_http_attempts = 8."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-09",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["JN01", "JN02"],
+      "title": "Strict JSON runs first then opt-in narrow json_normalizer strips BOM/single fence and escapes prose newlines",
+      "readiness": "M1",
+      "preconditions": "Profile has json_normalizer opt-in enabled. Mock AI returns valid final_result wrapped in UTF-8 BOM + single ```json fence with raw literal newline/tab inside prose text/summary/reason.",
+      "stimulus": {
+        "kind": "turn_and_protocol_parse",
+        "steps": [
+          "Submit deterministic move turn receiving BOM + fenced + raw prose newline payload."
+        ],
+        "fixture_refs": ["ai_scripts/jn_edge_cases.json", "world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "parse_strict_json runs first and fails.",
+          "normalize_narrow_json strips BOM + single fence and escapes raw \\n/\\t in prose fields without modifying IDs, keys, or loop_flag.",
+          "Second parse_strict_json succeeds and records normalization step code/offset/hash."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-10",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["GL08"],
+      "title": "Clamped ResolvedStatDelta accepts consistent prose and renders actual delta in System receipt",
+      "readiness": "M3",
+      "preconditions": "Player at 90/100 HP owns 1 Med-X (+25 HP). Mock AI emits final_result with stat delta and prose 'hồi phục trọn vẹn 10/10 HP còn thiếu lên 100/100'.",
+      "stimulus": {
+        "kind": "turn_and_mock_http",
+        "steps": [
+          "Submit 'Uống Med-X'."
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Engine computes ResolvedStatDelta { requested: +25, applied: +10, clamp_reason: max_hp }.",
+          "Prose consistent with applied_delta (+10) passes FinalVerifier.",
+          "Commits HP = 100/100 and renders System receipt showing +10 HP."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA02-T1-11",
+      "tier": 1,
+      "feature_areas": ["FA02"],
+      "requirement_ids": ["RV06"],
+      "title": "Hypothetical or OutOfStory query emits AuxiliaryCompleted with zero world/time/item commit",
+      "readiness": "W5C",
+      "preconditions": "Save at revision = 10, game_time_ms = 50000, player has 1 potion.",
+      "stimulus": {
+        "kind": "query_turn",
+        "steps": [
+          "Select tag chip [Mô phỏng thử] and submit 'Nếu ta uống bình thuốc và lao vào đánh thì cơ hội thắng bao nhiêu?'."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "auxiliary_completed",
+        "invariants": [
+          "Mock AI returns informational status, empty mutations/nodes, elapsed_game_ms = 0, hypothetical block.",
+          "UI receives AuxiliaryCompleted with distinct query badge.",
+          "save_meta.revision remains 10, game_time_ms remains 50000, potion count remains 1, and zero turn_commits rows are added."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["G01", "GL10"],
+      "title": "Move along valid directed edges updates location/time once and distinguishes nodes by cause",
+      "readiness": "M3",
+      "preconditions": "Player at loc_sect_gate with directed edges A -> B -> C and distinct PlanNodeIds n1, n2.",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Submit move along valid edge(s) with distinct PlanNodeIds n1 and n2."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Player location updates to final destination.",
+          "game_time_ms advances by exact edge duration(s) strictly once.",
+          "Canonical receipt distinguishes each MoveCharacter by ResolvedEffect { cause, ordinal, atom }."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["G04", "RV09"],
+      "title": "Sequential buy-then-use in single turn deducts currency/stock and consumes item once",
+      "readiness": "M3",
+      "preconditions": "Player has 100 spirit stones, 50/100 HP, 0 healing pills. Merchant sells item_heal_pill (stock=3, buy_price=30, +25 HP).",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Submit 'Mua 1 viên Hồi Khí Đan rồi uống ngay'."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Buy resolves before use_item: currency = 70, merchant stock = 2, inventory temporarily +1.",
+          "Use_item resolves: inventory = 0, HP = 75/100.",
+          "Pill is deducted strictly once and receipt records both ordered effects."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["G06"],
+      "title": "Deterministic ChaCha8Rng hit roll below chance_bp boundary hits and replays identically",
+      "readiness": "M3",
+      "preconditions": "Player attacks npc_bandit with chance_bp = 7500, damage = 6; fixed seed fixture produces roll = 7499 (< 7500) on slot 1.",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Submit 'Chém tên cướp' with fixed world_seed fixture.",
+          "Replay identical input/seed/revision."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "Attack hits (7499 < 7500) dealing exactly 6 damage (npc_bandit HP = 4).",
+          "Replaying identical input, seed, and revision produces bit-identical RNG roll and receipt."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["US03", "G07", "RV07"],
+      "title": "Lethal combat stops post-death counterattacks while simultaneous already-launched hits resolve per snapshot",
+      "readiness": "M3",
+      "preconditions": "Player (HP=6) and npc_bandit (HP=5) in simultaneous-impact fixture (t=1000 ms) and sequential lethal hit fixture.",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Execute simultaneous-impact combat turn at t=1000 ms.",
+          "Execute sequential lethal hit turn killing npc_bandit before counterattack."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "When npc_bandit dies before initiating counterattack, zero counterattack node starts and loot drops once.",
+          "When both projectiles were already in flight at t=1000 ms, both resolve from combat snapshot regardless of JSON node order."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["US03"],
+      "title": "Minor NPC spawn within quota receives Rust-assigned ID/provenance and rumors stay non-fact",
+      "readiness": "M3",
+      "preconditions": "Player at loc_market talks to npc_informant sharing a rumor while turn introduces 1 minor bystander NPC (quota <= 2/turn).",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Submit 'Hỏi thăm tin tức ở chợ'."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "New bystander NPC receives persistent Rust-assigned ID, valid loc_market location, and provenance.",
+          "Rumor is recorded with certainty = rumor and source speaker, never promoted to canonical world fact."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["G10"],
+      "title": "Bounded relationship delta updates affinity and trust with event provenance",
+      "readiness": "M3",
+      "preconditions": "Player and npc_002 start at affinity = 10, trust = 5; turn applies delta within policy (<= +5 per axis).",
+      "stimulus": {
+        "kind": "gameplay_turn",
+        "steps": [
+          "Submit 'Giúp 002 thu dọn sân' applying affinity +4, trust +3."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "turn_committed",
+        "invariants": [
+          "npc_002 relationship updates to affinity = 14, trust = 8 with event provenance.",
+          "UI and System receipt display exact applied delta."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-07",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["RV02"],
+      "title": "Exporting/cloning save to new save UUID preserves rng_namespace and produces identical RNG outcomes",
+      "readiness": "M4",
+      "preconditions": "Save S_Orig at revision = 10; cloned/restored to S_Clone with new save_id UUID while keeping rng_namespace & world_seed.",
+      "stimulus": {
+        "kind": "archive_clone_and_combat",
+        "steps": [
+          "Submit identical combat action at revision = 10 independently on S_Orig and S_Clone."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "identical_rng_outcomes",
+        "invariants": [
+          "Both saves produce the exact same RNG roll and combat outcome.",
+          "rng_namespace and decision slots remain decoupled from storage save_id."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA03-T1-08",
+      "tier": 1,
+      "feature_areas": ["FA03"],
+      "requirement_ids": ["RV10"],
+      "title": "UI panel inspection consumes 0 ms while spoken dialogue advances game_time_ms by rule duration",
+      "readiness": "W5C",
+      "preconditions": "Enemy has incoming strike at +4000 ms.",
+      "stimulus": {
+        "kind": "ui_inspect_then_speak",
+        "steps": [
+          "Open Inventory and Status panels in UI and observe game_time_ms.",
+          "Submit spoken dialogue 'Đợi đã, nghe ta nói!' (rule duration 3000 ms)."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json"]
+      },
+      "expected": {
+        "status": "time_advanced_on_speech_only",
+        "invariants": [
+          "Opening/reading UI panels consumes 0 ms game time.",
+          "Submitting spoken dialogue advances game_time_ms by 3000 ms (enemy strike is now 1000 ms away)."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["US04"],
+      "title": "Close, reopen, and switch API provider preserves state across 10+1 turns without remote conversation ID",
+      "readiness": "M4",
+      "preconditions": "Clean app with two configured mock profiles (Provider_A, Provider_B).",
+      "stimulus": {
+        "kind": "lifecycle_restart_and_provider_switch",
+        "steps": [
+          "Create world with Provider_A and play 10 gameplay turns; record state and revision.",
+          "Close app cleanly, reopen, switch active profile to Provider_B.",
+          "Submit Turn 11 referencing event from Turn 3."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "turn11_committed",
+        "invariants": [
+          "Reopened state matches pre-close values 100%.",
+          "Turn 11 sends context to Provider_B without any remote server conversation ID and does not re-call Provider_A for Turns 1-10.",
+          "revision increments by exactly +1."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["US05"],
+      "title": "Pre-commit turn cancellation preserves revision and restores composer input",
+      "readiness": "M3",
+      "preconditions": "Active save at revision = 10; mock AI delays response by 10s.",
+      "stimulus": {
+        "kind": "ui_cancel_mid_request",
+        "steps": [
+          "Type 'Hành động dài' and submit turn.",
+          "Click Hủy lượt while waiting for provider response."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "turn_cancelled",
+        "invariants": [
+          "Cancellation takes effect promptly and UI moves to Cancelled.",
+          "save_meta.revision remains 10 and original input 'Hành động dài' is restored in composer.",
+          "Delayed mock response arriving later is discarded with zero state mutation."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["US06", "F01"],
+      "title": "Self-contained .yourtruyen.zip export/import runs Turn 11 on clean environment without original template",
+      "readiness": "W4B",
+      "preconditions": "Save played for 10 turns using custom template subsequently deleted from local templates folder.",
+      "stimulus": {
+        "kind": "zip_export_import_clean_root",
+        "steps": [
+          "Export via Lưu thành tệp… to export_10.yourtruyen.zip.",
+          "Launch clean app instance with empty data_root and no templates installed.",
+          "Import export_10.yourtruyen.zip, configure local API profile, and play Turn 11."
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "portable_turn_committed",
+        "invariants": [
+          "Import succeeds on clean data_root with a new local save_id.",
+          "All profile, state, lore, rules, and history match Turn 10.",
+          "Turn 11 executes and commits normally using the newly configured API profile."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["S02", "S04"],
+      "title": "Duplicate request_id and GetTurnResult recover committed turn with zero AI calls",
+      "readiness": "M1",
+      "preconditions": "Turn req_10 committed at revision 10 -> 11.",
+      "stimulus": {
+        "kind": "idempotency_and_recovery_query",
+        "steps": [
+          "Re-submit identical req_10 (same request_id and input fingerprint).",
+          "Call GetTurnResult('req_10') simulating missed UI wakeup."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "cached_result_returned",
+        "invariants": [
+          "Mock HTTP server receives 0 new AI calls.",
+          "Engine returns the exact committed req_10 result and narrative blocks.",
+          "save_meta.revision remains 11 with zero duplicate reward or mutation."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["S06"],
+      "title": "Online Backup snapshot with active WAL produces standalone valid world.sqlite",
+      "readiness": "M4",
+      "preconditions": "Active save in WAL mode with uncheckpointed WAL frames at revision = 15.",
+      "stimulus": {
+        "kind": "online_backup_snapshot",
+        "steps": [
+          "Trigger manual snapshot (Ctrl+S / Lưu màn chơi).",
+          "Copy resulting snapshot world.sqlite to an isolated directory without -wal/-shm files and open it."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "standalone_snapshot_valid",
+        "invariants": [
+          "Snapshot completes via SQLite Online Backup API.",
+          "Isolated snapshot passes PRAGMA integrity_check and PRAGMA foreign_key_check.",
+          "save_meta.revision == 15."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["TR01"],
+      "title": "TraceRetentionPolicy prunes raw HTTP bodies beyond 50 Gameplay turns while preserving transcript and audit data",
+      "readiness": "M4",
+      "preconditions": "Save configured with TraceRetentionPolicy (50 gameplay turns).",
+      "stimulus": {
+        "kind": "multi_turn_retention",
+        "steps": [
+          "Play 55 consecutive Gameplay turns through mock AI containing unique markers in raw HTTP bodies.",
+          "Inspect ai_exchanges, narrative_blocks, turn_commits, and requests."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "retention_pruned",
+        "invariants": [
+          "ai_exchanges raw HTTP bodies for turns 1..5 are NULL while turns 6..55 remain.",
+          "All 55 turns' transcript blocks, receipts, loop_flag/round/token_usage, and idempotency/RNG audit records remain 100% intact."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-07",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["TR02", "GL04"],
+      "title": "Default ZIP export strips raw trace and branch_note via VACUUM INTO leaving zero marker bytes",
+      "readiness": "W4B",
+      "preconditions": "Save contains raw AI exchange bodies with marker 'SECRET_RAW_TRACE_MARKER_999' and save_meta.branch_note = 'PRIVATE_NOTE_ABC'.",
+      "stimulus": {
+        "kind": "zip_export_vacuum_hygiene",
+        "steps": [
+          "Export via Lưu thành tệp… with default options (include_raw_ai_trace = false, include_user_notes = false).",
+          "Inspect ZIP manifest SHA-256, SQL tables, and raw binary bytes of archived world.sqlite."
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "archive_hygiene_verified",
+        "invariants": [
+          "manifest.json SHA-256 matches archived save/world.sqlite.",
+          "SQL queries on archived DB return zero raw trace bodies and branch_note IS NULL.",
+          "Raw byte scan of archived world.sqlite finds 0 occurrences of SECRET_RAW_TRACE_MARKER_999 or PRIVATE_NOTE_ABC.",
+          "Active local save still retains its raw traces and branch_note."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-08",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["RW01", "GL02"],
+      "title": "Retry/Edit Last Turn after management edit rewinds to turn_commits.revision_before into new branch save",
+      "readiness": "M4",
+      "preconditions": "Turn 5 committed revision 5 -> 6 with input 'Đánh tên cướp' + [Hành động] tag; user then performed management edit bumping revision 6 -> 7.",
+      "stimulus": {
+        "kind": "rewind_retry_last_turn",
+        "steps": [
+          "Click [↻ Thử lại / Sửa hành động] under Turn 5."
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "branch_created_and_opened",
+        "invariants": [
+          "TurnRewindService creates and opens a new independent branch save initialized at revision = 5 (turn_commits.revision_before, NOT 7 - 1 = 6).",
+          "UI generation increments and Composer is pre-filled with 'Đánh tên cướp' + [Hành động] without auto-calling AI.",
+          "Original save remains completely intact at revision = 7."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-09",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["RW02"],
+      "title": "Branching from historical turn creates independent save preserving original save",
+      "readiness": "M4",
+      "preconditions": "Save has 8 turns with snapshot available at Turn 3 (revision = 3).",
+      "stimulus": {
+        "kind": "historical_branch",
+        "steps": [
+          "Open Turn 3 in chat history and click [⑂ Phân nhánh từ lượt này].",
+          "Play a new Turn 4 in the new branch save."
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "historical_branch_diverged",
+        "invariants": [
+          "New independent branch save created and opened at revision = 3 (turns 1-3 present, turns 4-8 absent).",
+          "Original save remains untouched at Turn 8.",
+          "New Turn 4 in branch diverges cleanly without affecting original save."
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA04-T1-10",
+      "tier": 1,
+      "feature_areas": ["FA04"],
+      "requirement_ids": ["GL05"],
+      "title": "Append-only milestone migrations upgrade M1 schema 0001 save cleanly and enable transcript search",
+      "readiness": "W4B",
+      "preconditions": "Real SQLite fixture DB created at M1 (0001 schema only, containing M1 Move seed and committed Turn 1).",
+      "stimulus": {
+        "kind": "schema_upgrade_and_search",
+        "steps": [
+          "Load old_schema_m1.sql into a SQLite save DB.",
+          "Open with newer milestone build triggering append-only migrations 0002..000N and run transcript search (T43)."
+        ],
+        "fixture_refs": ["world_seeds/old_schema_m1.sql"]
+      },
+      "expected": {
+        "status": "migrated_and_searchable",
+        "invariants": [
+          "Pre-migration backup is created first.",
+          "Sequential migrations execute with immutable SHA-256 checksums without failing on M1 seed missing M3 tables.",
+          "M1 seed state and Turn 1 history survive intact and T43 transcript search finds M1 text accurately."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+# Rust build & packaging outputs
+/target/
+/target-verify/
+/dist/
+**/*.rs.bk
+
+# IDE, OS & local tooling
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Internal agent, rules, codemap & full working plan (local only)
+/.agent/
+/.codemap/
+/.plan/
+/RULE.md
+/AGENTS.md
+/CLAUDE.md
+
+# Local QA, test reports, ad-hoc scripts & screenshots
+/docs/
+/tools/
+/report_*/
+/x/
+/y/
+/%s
+/blocks_check.py
+/gates_table.py
+/last_receipt.py
+/promo_excerpt.py
+/now_modal.png
+/probe_*.png
+
+# Runtime user data, saves & secrets (never commit)
+.env
+.env.*
+/.your_truyen/
+providers.toml
+preferences.toml
+!tests/fixtures/providers.toml
+!tests/fixtures/**/providers*.toml
+!tests/fixtures/**/preferences*.toml
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.yourtruyen.zip
+writer.lock

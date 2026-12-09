@@ -1,0 +1,147 @@
+{
+  "vietnamese_2byte_split_tien": {
+    "description": "Phân mảnh ký tự đa byte tiếng Việt 2-byte (chữ 'ê' trong 'Tiên', U+00EA = 0xC3 0xAA)",
+    "expected_assembled": "Đường tu Tiên cảnh giới",
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Đường tu Ti\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"ên cảnh giới\"}}]}\n\ndata: [DONE]\n\n"
+    ],
+    "raw_byte_chunks_hex": [
+      "c490c6b0e1bb9d6e67207475205469c3",
+      "aa6e2063e1baa36e68206769e1bb9b69"
+    ]
+  },
+  "vietnamese_3byte_split_dot_pha": {
+    "description": "Phân mảnh ký tự đa byte tiếng Việt 3-byte (chữ 'ộ' trong 'Đột phá', U+1ED9 = 0xE1 0xBB 0x99)",
+    "expected_assembled": "Đột phá thành công!",
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Độ\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"t phá \"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"thành \"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"công!\"}}]}\n\ndata: [DONE]\n\n"
+    ],
+    "raw_byte_chunks_hex": [
+      "c490e1",
+      "bb",
+      "9974207068c3a1207468c3a06e682063c3b46e6721"
+    ]
+  },
+  "split_json_tokens": {
+    "description": "Phân mảnh token JSON qua các chunk SSE liên tiếp",
+    "expected_assembled": "{\"protocol_version\": 2, \"type\": \"final_result\", \"request_id\": \"turn_stream_001\", \"loop_flag\": \"loop_1\"}",
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"protocol_ver\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"sion\\\": 2, \\\"type\\\": \\\"final_re\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"sult\\\", \\\"request_id\\\": \\\"turn_str\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"eam_001\\\", \\\"loop_flag\\\": \\\"loop_1\\\"}\"}}]}\n\ndata: [DONE]\n\n"
+    ]
+  },
+  "split_escape_sequence": {
+    "description": "Phân mảnh ký tự thoát escape sequence '\\\\n' giữa 2 chunks",
+    "expected_assembled": "Dòng 1\\nDòng 2",
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Dòng 1\\\\\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"n Dòng 2\"}}]}\n\ndata: [DONE]\n\n"
+    ]
+  },
+  "truncated_stream_without_done": {
+    "description": "Luồng kết thúc bất ngờ không có tín hiệu [DONE]",
+    "expected_assembled": null,
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"protocol_version\\\": 2, \\\"type\\\": \\\"final_result\\\"\"}}]}\n\n"
+    ],
+    "error_behavior": "DraftDiscarded"
+  },
+  "body_cap_exceeded_1mib": {
+    "description": "Kích thước luồng vượt quá giới hạn 1 MiB (1,048,576 bytes)",
+    "body_cap_bytes": 1048576,
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"OVERFLOW\"}}]}\n\n"
+    ],
+    "error_behavior": "ResponseBodyTooLarge"
+  },
+  "plain_text_stream_with_finish": {
+    "description": "Chuỗi SSE ghi thật từ OpenAI-compatible endpoint: text thường, role ở chunk đầu, finish_reason 'stop' ở chunk cuối, kèm [DONE] và chunk usage rỗng sau finish",
+    "model": "mock-gpt-4o",
+    "expected_assembled": "Ngươi bước vào Ngoại Viện. Sương lạnh phủ kín bậc đá.",
+    "expected_finish_reason": "stop",
+    "expected_tool_calls": [],
+    "chunks": [
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Ngươi bước\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" vào Ngoại Viện. \"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Sương lạnh phủ\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" kín bậc đá.\"},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: {\"id\":\"chatcmpl-A1\",\"object\":\"chat.completion.chunk\",\"created\":1732000000,\"model\":\"mock-gpt-4o\",\"choices\":[],\"usage\":{\"prompt_tokens\":812,\"completion_tokens\":19,\"total_tokens\":831}}\n\n",
+      "data: [DONE]\n\n"
+    ]
+  },
+  "two_tool_calls_fragmented_arguments": {
+    "description": "Hai tool call song song (index 0/1) có arguments bị chẻ thành nhiều fragment, chunk xen kẽ giữa hai call đúng như endpoint OpenAI thật gửi",
+    "model": "mock-gpt-4o",
+    "expected_assembled": "",
+    "expected_finish_reason": "tool_calls",
+    "expected_tool_calls": [
+      {
+        "index": 0,
+        "id": "call_need_files_1",
+        "name": "need_files",
+        "arguments": "{\"paths\":[\"content/context/state.md\",\"content/context/recent.md\"]}"
+      },
+      {
+        "index": 1,
+        "id": "call_need_sim_2",
+        "name": "need_simulation",
+        "arguments": "{\"requires_simulation\":true,\"reason\":\"combat_outcome\"}"
+      }
+    ],
+    "chunks": [
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"index\":0,\"id\":\"call_need_files_1\",\"type\":\"function\",\"function\":{\"name\":\"need_files\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"id\":\"call_need_sim_2\",\"type\":\"function\",\"function\":{\"name\":\"need_simulation\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"paths\\\":[\\\"cont\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"{\\\"requires_sim\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"ent/context/state.md\\\",\\\"content/context/rec\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"ulation\\\":true,\\\"reason\\\":\\\"combat_\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"ent.md\\\"]}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":1,\"function\":{\"arguments\":\"outcome\\\"}\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-B2\",\"object\":\"chat.completion.chunk\",\"created\":1732000100,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ]
+  },
+  "truncated_tool_call_no_finish": {
+    "description": "Luồng tool call đứt giữa arguments, không có finish_reason. Draft phải bị bỏ, tuyệt đối không thực thi tool",
+    "model": "mock-gpt-4o",
+    "expected_assembled": null,
+    "expected_finish_reason": null,
+    "expected_tool_calls": [],
+    "error_behavior": "Incomplete",
+    "chunks": [
+      "data: {\"id\":\"chatcmpl-C3\",\"object\":\"chat.completion.chunk\",\"created\":1732000200,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_cut\",\"type\":\"function\",\"function\":{\"name\":\"need_files\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n",
+      "data: {\"id\":\"chatcmpl-C3\",\"object\":\"chat.completion.chunk\",\"created\":1732000200,\"model\":\"mock-gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"paths\\\":[\\\"content/con\"}}]},\"finish_reason\":null}]}\n\n"
+    ]
+  },
+  "vietnamese_diacritics_split_across_chunks": {
+    "description": "Tiếng Việt đủ Ắ ằ ễ ộ ư ỳ cộng emoji, mỗi chunk cắt ở ranh giới ký tự; raw_byte_chunks_hex cắt GIỮA chuỗi UTF-8 để mô phỏng read() của mạng",
+    "model": "mock-gpt-4o",
+    "expected_assembled": "Ắ ằ ễ ộ ư ỳ — Thiên địa linh khí 🐉 tụ tại đan điền.",
+    "expected_finish_reason": "stop",
+    "expected_tool_calls": [],
+    "chunks": [
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Ắ ằ\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\" ễ ộ ư ỳ — \"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"Thiên địa linh khí \"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"🐉 tụ tại \"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{\"content\":\"đan điền.\"}}]}\n\n",
+      "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+      "data: [DONE]\n\n"
+    ],
+    "raw_byte_chunks_hex": [
+      "e1baae20e1bab120e1bb8520e1bb9920c6b020e1bb",
+      "b320e2809420546869c3aa6e20c491e1bb",
+      "8b61206c696e68206b68c3ad20f09f90892074e1bba52074e1ba",
+      "a16920c491616e20c49169e1bb816e2e"
+    ],
+    "raw_byte_chunks_note": "Bốn mảnh này cắt GIỮA chuỗi UTF-8 (mỗi mảnh riêng lẻ không decode được, chỉ ghép đủ byte rồi decode mới ra chuỗi kỳ vọng) — mô phỏng đúng read() của socket thật."
+  }
+}

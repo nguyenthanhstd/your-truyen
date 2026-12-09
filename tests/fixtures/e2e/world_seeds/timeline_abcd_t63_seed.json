@@ -1,0 +1,65 @@
+{
+  "schema": "timeline_abcd_t63_seed_v1",
+  "requirement_ids": ["US14", "TL01", "TL02", "TL03", "TL04", "RV07", "RV10"],
+  "description": "Fixture chuẩn A/B/C/D (.plan/20 mục 4) và đồng thời tại t=1000ms + plan 12 hành động + chu kỳ trigger 0ms.",
+  "canonical_abcd_fixture": {
+    "start_game_time_ms": 0,
+    "actors": [
+      { "character_id": "actor_a", "team": "party", "hp": 50, "max_hp": 100, "location_id": "loc_arena_open" },
+      { "character_id": "actor_b", "team": "party", "hp": 80, "max_hp": 100, "location_id": "loc_arena_open" },
+      { "character_id": "actor_c", "team": "party", "hp": 70, "max_hp": 100, "location_id": "loc_arena_open", "qi": 50 },
+      { "character_id": "actor_d", "team": "enemy", "hp": 90, "max_hp": 90, "location_id": "loc_arena_open", "attack": 25 }
+    ],
+    "actions": [
+      { "node_id": "n_a_cover", "actor_id": "actor_a", "intent": "move", "target": "loc_cover", "duration_ms": 2000 },
+      { "node_id": "n_b_prep", "actor_id": "actor_b", "intent": "prepare_weapon", "duration_ms": 500 },
+      { "node_id": "n_b_shoot", "actor_id": "actor_b", "intent": "ranged_cover_fire", "depends_on": ["n_b_prep"], "duration_ms": 500 },
+      { "node_id": "n_d_charge", "actor_id": "actor_d", "intent": "attack", "target": "actor_a", "impact_ms": 1000 }
+    ],
+    "variants": {
+      "variant_1_shield_800ms": {
+        "shield_cast_ms": 800,
+        "shield_active_interval_ms": [800, 3000],
+        "expected_at_1000ms": { "shield_active": true, "actor_a_mitigated": true }
+      },
+      "variant_2_shield_1200ms": {
+        "shield_cast_ms": 1200,
+        "shield_active_interval_ms": [1200, 3400],
+        "expected_at_1000ms": { "shield_active": false, "actor_a_mitigated": false }
+      }
+    }
+  },
+  "tie_break_simultaneous_t1000": {
+    "timestamp_ms": 1000,
+    "phase_order": [
+      { "priority": 1, "phase": "ExpireEffects" },
+      { "priority": 2, "phase": "CompleteMovementsAndDefense" },
+      { "priority": 3, "phase": "EvaluateCombatImpact" },
+      { "priority": 4, "phase": "AggregateDeltasAndReact" }
+    ],
+    "expiring_shield": { "start_ms": 200, "end_ms": 1000, "half_open": true },
+    "in_flight_projectiles_launched_at_500ms": [
+      { "stable_event_id": "proj_player_1", "attacker": "player_1", "target": "npc_enemy", "damage": 20, "impact_ms": 1000 },
+      { "stable_event_id": "proj_enemy_1", "attacker": "npc_enemy", "target": "player_1", "damage": 20, "impact_ms": 1000 }
+    ],
+    "expected": {
+      "shield_active_at_1000": false,
+      "both_projectiles_resolve_independent_of_json_order": true,
+      "dead_actor_post_death_counterattacks": 0
+    }
+  },
+  "unbounded_12_action_plan": {
+    "action_count": 12,
+    "checkpoint_ms": 5000,
+    "npc_b_background_task": { "node_id": "n_b_research", "total_ms": 15000, "remaining_after_checkpoint_ms": 10000 },
+    "expected_wall_clock_pause_2_days_elapsed_game_ms": 0
+  },
+  "zero_time_trigger_cycle_negative": {
+    "triggers": [
+      { "trigger_id": "trig_a", "delay_ms": 0, "fires": "trig_b" },
+      { "trigger_id": "trig_b", "delay_ms": 0, "fires": "trig_a" }
+    ],
+    "expected_error": "ZeroTimeTriggerCycle",
+    "expected_partial_commit": false
+  }
+}

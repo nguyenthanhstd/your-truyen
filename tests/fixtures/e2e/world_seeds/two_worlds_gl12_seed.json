@@ -1,0 +1,94 @@
+{
+  "schema": "two_worlds_gl12_seed_v1",
+  "requirement_ids": ["CH03", "GL12", "US13"],
+  "description": "Hai thế giới W_Alive và W_Dead giống hệt nhau về viewer_observations, game_time_ms, RAG/search state và chỉ khác duy nhất ở characters.actual_life_state của npc_scout (secret off-screen).",
+  "shared_world_state": {
+    "current_game_time_ms": 5000,
+    "observation_expiry_ms": 11000,
+    "confirmation_event_time_ms": 13000,
+    "narration_perspective": "player_limited",
+    "locations": [
+      { "location_id": "loc_camp", "name": "Doanh Trại", "danger_class": "safe" },
+      { "location_id": "loc_distant_valley", "name": "U Cốc Xa Xôi", "danger_class": "dangerous" }
+    ],
+    "viewer_observations": [
+      {
+        "observer_id": "player_1",
+        "target_id": "npc_scout",
+        "observed_life_state": "alive",
+        "certainty": "direct_observation",
+        "observed_at_game_time_ms": 1000,
+        "valid_until_game_time_ms": 11000,
+        "location_id": "loc_camp"
+      },
+      {
+        "observer_id": "player_1",
+        "target_id": "npc_ally",
+        "observed_life_state": "alive",
+        "auxiliary_badge": "unconscious",
+        "certainty": "direct_observation",
+        "observed_at_game_time_ms": 4500,
+        "valid_until_game_time_ms": 14500,
+        "location_id": "loc_camp"
+      }
+    ],
+    "claims": [
+      {
+        "claim_id": "claim_rumor_mentor",
+        "speaker_id": "npc_traveler",
+        "subject_id": "npc_mentor",
+        "text": "Nghe đồn npc_mentor đã chết ở Bắc Hải",
+        "certainty": "rumor",
+        "verification_state": "Unverified",
+        "known_by_entity_ids": ["player_1"]
+      }
+    ],
+    "secret_events_not_in_player_knowledge": [
+      {
+        "event_id": "ev_scout_offscreen_death",
+        "occurred_at_game_time_ms": 3000,
+        "location_id": "loc_distant_valley",
+        "target_id": "npc_scout",
+        "reader_visibility": "omniscient",
+        "known_by_entity_ids": []
+      }
+    ]
+  },
+  "worlds": {
+    "W_Alive": {
+      "save_id": "save_gl12_w_alive",
+      "characters": [
+        { "character_id": "player_1", "location_id": "loc_camp", "actual_life_state": "alive", "hp": 100 },
+        { "character_id": "npc_scout", "location_id": "loc_distant_valley", "actual_life_state": "alive", "hp": 80 },
+        { "character_id": "npc_ally", "location_id": "loc_camp", "actual_life_state": "unconscious", "hp": 0 },
+        { "character_id": "npc_mentor", "location_id": "loc_distant_valley", "actual_life_state": "alive", "hp": 120 }
+      ]
+    },
+    "W_Dead": {
+      "save_id": "save_gl12_w_dead",
+      "characters": [
+        { "character_id": "player_1", "location_id": "loc_camp", "actual_life_state": "alive", "hp": 100 },
+        { "character_id": "npc_scout", "location_id": "loc_distant_valley", "actual_life_state": "dead", "hp": 0 },
+        { "character_id": "npc_ally", "location_id": "loc_camp", "actual_life_state": "unconscious", "hp": 0 },
+        { "character_id": "npc_mentor", "location_id": "loc_distant_valley", "actual_life_state": "alive", "hp": 120 }
+      ]
+    }
+  },
+  "expected_invariants": {
+    "at_t_5000_ms": {
+      "outputs_identical_between_w_alive_and_w_dead": true,
+      "npc_scout_known_life_status": { "color": "green", "label": "Còn sống", "icon": "alive" },
+      "npc_ally_known_life_status": { "color": "green", "label": "Còn sống", "auxiliary_badge": "Bất tỉnh" },
+      "npc_mentor_known_life_status": { "color": "yellow", "label": "Không rõ", "rumor_badge": true },
+      "filter_dead_includes_npc_scout": false,
+      "filter_dead_includes_npc_mentor": false
+    },
+    "at_t_12000_ms_expired": {
+      "npc_scout_known_life_status": { "color": "yellow", "label": "Không rõ", "icon": "unknown" }
+    },
+    "at_t_13000_ms_after_confirmed_by_event": {
+      "confirmation_event": { "event_id": "ev_reveal_scout_death", "verification_state": "ConfirmedByEvent" },
+      "w_dead_npc_scout_known_life_status": { "color": "red", "label": "Đã chết", "icon": "dead" }
+    }
+  }
+}

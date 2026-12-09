@@ -1,0 +1,19 @@
+# Rule pack mẫu "Tu tiên cơ bản" (T23) — chỉ dữ liệu, không chứa I/O.
+# Bản sao mặc định trong `domain::cultivation_resolver::CultivationRules::default`;
+# đổi số ở đây phải khớp hoặc thay bằng loader có version khi mở rộng.
+
+[schema]
+format_version = 1
+
+[cultivation]
+rules_version = "cultivation_v4"
+# Cảnh giới/tầng, ngưỡng tiến độ **và mức tiến độ mỗi lượt** là luật cứng của trò chơi,
+# không khai báo trong rule pack: xem `domain::realm_table` (69 cảnh giới) và
+# `domain::level_curve` (`need(n) = (n+9)·n²·10`, `practice_gain(n) ∈ per_turn_band(n)`).
+# AI không được quyền sửa ngưỡng đột phá lẫn tốc độ tu luyện.
+
+[combat]
+rules_version = "combat_v1"
+base_hit_bp = 7500
+hit_per_point_bp = 50
+min_damage = 1

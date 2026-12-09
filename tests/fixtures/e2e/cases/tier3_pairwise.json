@@ -1,0 +1,303 @@
+{
+  "tier": 3,
+  "cases": [
+    {
+      "id": "E2E-T3-01",
+      "tier": 3,
+      "feature_areas": ["FA01", "FA02"],
+      "requirement_ids": ["US01", "T17", "T18", "US16", "LOOP01", "JN01"],
+      "title": "Bootstrap world creation followed immediately by multi-round need_files loop and opt-in normalizer",
+      "readiness": "M2",
+      "preconditions": "Clean data root; WorldSetupView with mock-openai-normalizer profile.",
+      "stimulus": {
+        "kind": "pairwise_bootstrap_loop",
+        "steps": [
+          "Generate and confirm WorldDraft once via WorldSetupView",
+          "Submit Turn 1 where mock AI requests file_001 (world/player/status.md) + bootstrap lore file (loop_1), then returns fence-wrapped final_result (loop_2)"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_3call_need_files.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Bootstrap-materialized lore and player state are immediately readable via ContextFileStore at source_revision=1",
+          "Exact 2 API calls executed; strict_json fails first then opt-in json_normalizer strips fence and commits revision 1 -> 2"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-02",
+      "tier": 3,
+      "feature_areas": ["FA02", "FA03"],
+      "requirement_ids": ["LOOP07", "LOOP13", "GL07", "GL08", "RV01"],
+      "title": "Mandatory need_simulation round-5 exception, locked RNG, and clamped healing prose verification",
+      "readiness": "M3",
+      "preconditions": "Player at 90/100 HP with 1 +25 HP healing pill and pending enemy strike at +2000ms.",
+      "stimulus": {
+        "kind": "pairwise_sim_round5_clamp",
+        "steps": [
+          "Submit 'Uống bình hồi máu (+25) và nói chuyện thương lượng'",
+          "Mock AI reads 4 files (loop_1..4), calls need_simulation at round 5 (mode=finalize), then proposes final_result at round 6 initially claiming 'hồi 25 HP' before repairing"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Engine classifies requires_simulation=true from pending timeline despite speak/use_item",
+          "Round 5 permits single need_simulation (PreflightBudget reserves both) locking RNG and ResolvedStatDelta(+10)",
+          "FinalVerifier rejects 'hồi 25 HP' prose, repairs to +10 HP (100/100), and resolves enemy strike at +2000ms"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-03",
+      "tier": 3,
+      "feature_areas": ["FA02", "FA04"],
+      "requirement_ids": ["GL06", "S02", "S03", "RW01", "GL02"],
+      "title": "Stale UI revision after management edit, idempotency, and rewind branch to revision_before",
+      "readiness": "M4",
+      "preconditions": "Play Turn 1 (rev 1 -> 2), then execute CharacterProfile management edit (rev 2 -> 3).",
+      "stimulus": {
+        "kind": "pairwise_revision_conflict_rewind",
+        "steps": [
+          "Submit stale SubmitAction(expected_base_revision=2)",
+          "Re-submit valid SubmitAction(expected_base_revision=3, request_id='req_4') committing rev 3 -> 4",
+          "Click [↻ Thử lại / Sửa hành động] on Turn req_4"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json", "ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Stale command is rejected with REVISION_CONFLICT without calling AI",
+          "req_4 commits rev 3 -> 4",
+          "[↻ Thử lại] creates independent branch save at turn_commits.revision_before=3 (preserving profile edit, discarding Turn req_4), bumps generation, and restores composer input/tags"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-04",
+      "tier": 3,
+      "feature_areas": ["FA03", "FA04"],
+      "requirement_ids": ["RV02", "TR02", "GL04", "F01", "US06"],
+      "title": "Deterministic RNG preservation across VACUUM INTO .yourtruyen.zip export, clean-root import, and provider switch",
+      "readiness": "M4",
+      "preconditions": "Save played to Turn 6 with active quest, cooldown, pending timer, relationship state, and raw HTTP traces.",
+      "stimulus": {
+        "kind": "pairwise_rng_zip_portability",
+        "steps": [
+          "Export default .yourtruyen.zip (include_raw_ai_trace=false, VACUUM INTO)",
+          "Import into clean data_root (new save_id), switch API profile, and run Turn 7 deterministic combat"
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "ZIP's world.sqlite contains zero raw trace markers in SQL or raw byte scan",
+          "Clean-root import assigns new save_id while preserving world_seed, rng_namespace, decision_slots, game_time_ms, and pending timers",
+          "Turn 7 produces identical RNG roll and combat outcome as playing Turn 7 on original save"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-05",
+      "tier": 3,
+      "feature_areas": ["FA01", "FA04"],
+      "requirement_ids": ["T17", "T18", "S05", "S06", "US01"],
+      "title": "Unpublished draft staging crash isolation vs active save survival and snapshot restore",
+      "readiness": "M4",
+      "preconditions": "Save_Alpha at revision=4; user opens Màn chơi mới… and generates unconfirmed WorldDraft.",
+      "stimulus": {
+        "kind": "pairwise_bootstrap_crash_recovery",
+        "steps": [
+          "Fault-kill application during ConfirmWorldDraft staging before atomic publish",
+          "Restart application and restore/open Save_Alpha"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Aborted bootstrap staging leaves zero half-created saves in saves/ and does not touch Save_Alpha",
+          "Startup recovery cleans orphaned staging artifacts and Save_Alpha resumes cleanly at revision=4"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-06",
+      "tier": 3,
+      "feature_areas": ["FA02", "FA03", "FA04"],
+      "requirement_ids": ["TR01", "GL09", "US05", "GL03", "RV09"],
+      "title": "120 query/failed turns trace retention pruning followed by mid-combat pre-COMMIT fault kill",
+      "readiness": "M4",
+      "preconditions": "Active combat save at revision=8.",
+      "stimulus": {
+        "kind": "pairwise_retention_and_crash",
+        "steps": [
+          "Execute 120 [Mô phỏng thử] / Failed turns triggering trace_retention",
+          "Submit real Turn 9 (need_simulation + potion consume + hit roll) and kill process immediately before SQLite COMMIT",
+          "Restart app and inspect save state"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "120 non-gameplay raw traces are pruned under 100 exchanges / 32 MiB cap without altering revision=8, game_time_ms, or RNG locks",
+          "Post-kill restart recovers cleanly to revision=8 with zero potion consumed and Turn 9 marked interrupted"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-07",
+      "tier": 3,
+      "feature_areas": ["FA05", "FA04", "FA07"],
+      "requirement_ids": ["C02", "RW01", "GL02", "CH03", "GL12"],
+      "title": "Management profile edit + RewindLastTurn revision_before + GL12 non-interfering KnownLifeStatus",
+      "readiness": "W5B",
+      "preconditions": "npc_ally observed alive at turn 2, secretly dies off-screen at turn 4 (observation still valid); save at turn 5 (revision=5).",
+      "stimulus": {
+        "kind": "pairwise_profile_rewind_gl12",
+        "steps": [
+          "Execute EditCharacterProfile (revision 5 -> 6, turn_counter stays 5)",
+          "Click [↻ Thử lại / Sửa hành động] (RW01) on Turn 5"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json", "world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "TurnRewindService creates new branch save at turn_commits.revision_before=4 (NOT 5) while keeping original save at revision=6",
+          "Rewound branch continues displaying npc_ally as Green per GL12 non-interference"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-08",
+      "tier": 3,
+      "feature_areas": ["FA06", "FA04", "FA05"],
+      "requirement_ids": ["D02", "RM02", "TR02", "GL04", "M01", "M02"],
+      "title": "Mixed 50/50 opportunity lock + VACUUM INTO raw trace purge + clean-root provider switch & RAG sync",
+      "readiness": "W5A",
+      "preconditions": "Mixed exploration roll=4999 executed with sensitive marker 'SECRET_TRACE_MARKER' in raw HTTP trace.",
+      "stimulus": {
+        "kind": "pairwise_mixed_zip_rag_switch",
+        "steps": [
+          "Export default .yourtruyen.zip (include_raw_ai_trace=false)",
+          "Import on clean data_root, configure mock-provider-b via /v1/models + probe, and inspect RAG guides + opportunity roll"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Raw byte scan of exported world.sqlite finds zero 'SECRET_TRACE_MARKER'",
+          "Mixed opportunity does NOT re-roll on imported save/new provider",
+          "world/rag/README.md and AGENT.md reflect exact imported revision"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-09",
+      "tier": 3,
+      "feature_areas": ["FA08", "FA07", "FA02"],
+      "requirement_ids": ["CT04", "RV05", "RV06", "GL12", "JN01", "JN02"],
+      "title": "Narrow json_normalizer + RV05 pre-preview omniscient block filter + Hypothetical query mutation rejection",
+      "readiness": "W5C",
+      "preconditions": "narration_perspective='player_limited'; profile uses opt-in json_normalizer.",
+      "stimulus": {
+        "kind": "pairwise_normalizer_visibility_query",
+        "steps": [
+          "Stream a Hypothetical response wrapped in 1 markdown fence with raw newline inside 'text' AND an attempted omniscient secret block + non-empty state_updates",
+          "Also test control character inside speaker_id"
+        ],
+        "fixture_refs": ["ai_scripts/jn_edge_cases.json", "configs/stream_sse_utf8_cases.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "strict_json runs first; narrow normalizer strips 1 fence & escapes prose newline while rejecting control chars in speaker_id",
+          "query_runner + RV05 block omniscient text and non-empty state_updates before any FinalDraftPreview or DB mutation"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-10",
+      "tier": 3,
+      "feature_areas": ["FA08", "FA09", "FA03"],
+      "requirement_ids": ["TL01", "RV07", "LP06", "GL07", "GL08"],
+      "title": "T75 AwaitingPlanApproval (>180s pause) + PreflightBudget reserves + clamped HP prose repair",
+      "readiness": "W6",
+      "preconditions": "Player at 90/100 HP drinks +25 potion while enemy strike is pending in SceneMemory (requires_simulation=true); T75 gate enabled.",
+      "stimulus": {
+        "kind": "pairwise_t75_budget_clamp",
+        "steps": [
+          "Enter TurnPhase::AwaitingPlanApproval at step [9b] and wait 185s before sending ApprovePlan",
+          "Mock AI writes 'hồi phục được 25 HP' -> trigger FinalVerifier repair using final_reserve to 'hồi phục 10 HP (100/100)'"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "180s active execution timer pauses during modal wait; ApprovePlan executes TimelineScheduler once yielding ResolvedStatDelta(+10)",
+          "FinalVerifier rejects overstated 25 HP prose, repairs within final_reserve, and commits HP=100/100 once"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-11",
+      "tier": 3,
+      "feature_areas": ["FA06", "FA09"],
+      "requirement_ids": ["RV11", "LP04", "LP05"],
+      "title": "Safe-zone entry timeline gate paired with branch-scoped Mystery Notebook verification and BranchTreeView",
+      "readiness": "W6",
+      "preconditions": "Player at gate of safe inn with active pursuit & poison; before_turn_choice split into Branch_A (wait & fight) and Branch_B (resolve pursuit then enter safe).",
+      "stimulus": {
+        "kind": "pairwise_safe_gate_mystery_branch",
+        "steps": [
+          "Branch_A waits, fights, and discovers ConfirmedByEvent clue",
+          "Branch_B resolves pursuit at gate then enters safe zone (poison ticks paused, no clue)",
+          "Inspect Mystery Notebook and BranchTreeView across Branch_A and Branch_B"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Branch_B resolves pursuit before safe protection and pauses poison ticks inside safe zone",
+          "Mystery Notebook shows 'Đã xác minh' on Branch_A vs 'Chưa rõ' on Branch_B (LP04/GL12)",
+          "BranchTreeView accurately displays both branches with lineage badges"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T3-12",
+      "tier": 3,
+      "feature_areas": ["FA05", "FA08", "FA09"],
+      "requirement_ids": ["E01", "E02", "U01", "CP02", "CT01", "LP02"],
+      "title": "IME + chip composer undo/redo + mid-turn sidecar bookmark + pre-commit turn cancellation",
+      "readiness": "W6",
+      "preconditions": "Composer focused with OS IME active; active save opened.",
+      "stimulus": {
+        "kind": "pairwise_ime_chip_bookmark_cancel",
+        "steps": [
+          "Compose Vietnamese IME multi-segment input ([Suy nghĩ] + [Lời thoại]), exercise Ctrl+Z / Ctrl+Y",
+          "Submit turn; while awaiting slow AI response, add a bookmark in user_notes.sqlite",
+          "Issue ControlSignal::CancelTurn before commit"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json", "configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Undo/Redo restores both text and chip tags cleanly",
+          "Pre-commit cancel restores composer input/tags with save_meta.revision untouched",
+          "Bookmark created mid-turn persists in user_notes.sqlite without touching world.sqlite"
+        ]
+      }
+    }
+  ]
+}

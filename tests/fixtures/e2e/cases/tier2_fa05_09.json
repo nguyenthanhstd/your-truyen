@@ -1,0 +1,870 @@
+{
+  "tier": 2,
+  "cases": [
+    {
+      "id": "E2E-FA05-T2-01",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["C02", "US08"],
+      "title": "Mid-turn CharacterProfile edit rejection and invalid profile field validation",
+      "readiness": "W4B",
+      "preconditions": "Active turn running in TurnPhase::CallingProvider, or profile form populated with empty name, negative/NaN height, or 8,001-char bio.",
+      "stimulus": {
+        "kind": "negative_profile_edit",
+        "steps": [
+          "Attempt EditCharacterProfile while a gameplay turn is in flight",
+          "Submit empty name, negative/NaN/infinite measurements, and > 8,000 char description"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "Mid-turn profile edit is rejected cleanly without disturbing active turn or revision",
+          "Form validation rejects empty name, non-positive/non-finite measurements, and > 8,000 char descriptions with zero DB mutation"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-02",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["M01", "M02"],
+      "title": "Model discovery debounce, 401/404/empty manual fallback, and cache/stale-response invalidation",
+      "readiness": "W4B",
+      "preconditions": "Mock /v1/models returns 401, 404, [], or 10s delay while user edits base_url/api_key per keystroke.",
+      "stimulus": {
+        "kind": "negative_model_discovery",
+        "steps": [
+          "Type base_url rapidly character-by-character",
+          "Trigger /v1/models returning 404 or empty list",
+          "Change api_key while a slow /v1/models response from the old key is still in flight"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "degraded_gracefully",
+        "invariants": [
+          "Debounce prevents firing /v1/models on every keystroke",
+          "Combobox remains manually editable without marking inference broken or auto-picking a wrong model",
+          "Credential/endpoint change invalidates cache and drops stale in-flight /v1/models responses"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-03",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["P01", "P02"],
+      "title": "Provider HTTP 401/403/404 zero-retry vs bounded 429/503 retry and secret redaction",
+      "readiness": "W4B",
+      "preconditions": "API key 'sk-secret-999999'; mock server returns 401/403/404 in scenario A and persistent 429/503/timeout in scenario B.",
+      "stimulus": {
+        "kind": "negative_http_errors",
+        "steps": [
+          "Submit turns against 401, 403, and 404 responses",
+          "Submit turns against persistent 429 (Retry-After) and 503 exceeding max_http_attempts/deadline"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "failed",
+        "invariants": [
+          "401/403/404 fails immediately with 0 retries",
+          "429/503/timeout retries strictly within max_http_attempts and deadline budget",
+          "Error banners, ai_exchanges, and diagnostic exports redact 'sk-secret-999999'"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-04",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["ST02", "ST04"],
+      "title": "Truncated SSE stream, >1 MiB body cap abort, and explicit stream_mode='on' 400 failure",
+      "readiness": "W4B",
+      "preconditions": "Three SSE fault modes: EOF without [DONE], body > 1 MiB, and stream_mode='on' against 400 streaming-unsupported.",
+      "stimulus": {
+        "kind": "negative_sse_streaming",
+        "steps": [
+          "Submit turn against truncated EOF SSE stream",
+          "Submit turn against > 1 MiB SSE payload",
+          "Submit turn with stream_mode='on' against HTTP 400 streaming unsupported"
+        ],
+        "fixture_refs": ["configs/stream_sse_utf8_cases.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "failed",
+        "invariants": [
+          "Truncated stream emits DraftDiscarded and never commits partial JSON",
+          "Payload exceeding 1 MiB aborts with ResponseBodyTooLarge and discards draft",
+          "Explicit stream_mode='on' failure reports clear error without silently retrying as non-stream"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-05",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["CP04"],
+      "title": "OS SecretStore Locked/Unavailable/PermissionDenied rejects plaintext fallback while preserving session-only & auth_mode='none'",
+      "readiness": "M4",
+      "preconditions": "OS SecretStore returns Locked / Unavailable / PermissionDenied.",
+      "stimulus": {
+        "kind": "negative_secret_store",
+        "steps": [
+          "Attempt to store persistent API key in Settings while SecretStore is locked",
+          "Configure session-only key and test auth_mode='none' local profile"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "rejected_persist_session_ok",
+        "invariants": [
+          "Plaintext API key is NEVER written to providers.toml, preferences.toml, or SQLite",
+          "App reports exact keyring error rather than claiming persistent save succeeded",
+          "Session-only key and auth_mode='none' continue functioning for the active session"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-06",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["CP05"],
+      "title": "Cross-OS malicious .yourtruyen.zip rejection (traversal, UNC, reserved names, Unicode/case collisions, zip bomb)",
+      "readiness": "M4",
+      "preconditions": "Malicious ZIP archives: ../evil.sqlite, \\\\server\\share\\x, CON.txt, NFC/NFD collision, case collision a.md/A.md, symlink, zip bomb (>2 GiB / >10,000 entries).",
+      "stimulus": {
+        "kind": "negative_zip_import_security",
+        "steps": [
+          "Invoke ImportSaveZip on each malicious archive variant"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "Every malicious archive is rejected pre-publish with zero writes outside staging",
+          "Zip-bomb check measures actual decompressed bytes rather than trusting header metadata",
+          "Existing local saves remain completely untouched"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-07",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["CP07"],
+      "title": "OS SaveWriterLock multi-instance exclusivity and atomic overwrite preservation on disk-full",
+      "readiness": "M4",
+      "preconditions": "Instance #1 holds OS SaveWriterLock on Save_Alpha; valid existing .yourtruyen.zip target on disk.",
+      "stimulus": {
+        "kind": "negative_os_locking_and_io",
+        "steps": [
+          "Launch Instance #2 targeting Instance #1's active save",
+          "Inject write error during atomic replace of existing .yourtruyen.zip and preferences.toml"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "Instance #2 detects AlreadyLocked and refuses concurrent write without unlinking the lock file",
+          "Atomic replace fails cleanly leaving pre-existing .yourtruyen.zip and preferences.toml byte-for-byte intact"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-08",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["UP03", "UP04", "US19"],
+      "title": "UpdateChecker startup opt-out, 8s timeout, non-HTTPS release_url, redirect, and >256 KiB cap",
+      "readiness": "W4B",
+      "preconditions": "Update manifest variants from update_manifest_up01_04.json (check_updates_on_startup=false, timeout >8s, HTTP 500, malformed JSON, http:// URL, >256 KiB).",
+      "stimulus": {
+        "kind": "negative_update_checker",
+        "steps": [
+          "Start app with check_updates_on_startup=false",
+          "Run auto-check and manual check against timeout, malformed JSON, http:// release_url, and >256 KiB manifest while a turn is running"
+        ],
+        "fixture_refs": ["configs/update_manifest_up01_04.json", "configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "rejected_non_blocking",
+        "invariants": [
+          "Startup with check_updates_on_startup=false issues 0 outbound requests",
+          "Auto-check failures stay silent and never block or freeze active gameplay turns; manual check reports concise error",
+          "http:// release_url, cross-domain redirect, and >256 KiB manifest are rejected"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-09",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["A12"],
+      "title": "Corrupted preferences.toml fallback and sub-minimum viewport resize stability",
+      "readiness": "W4B",
+      "preconditions": "Corrupted preferences.toml syntax on disk; viewport shrunk to 700x500 during active composer edit.",
+      "stimulus": {
+        "kind": "negative_prefs_and_viewport",
+        "steps": [
+          "Launch app with invalid preferences.toml syntax",
+          "Shrink window below 700x500 while composer holds an active draft"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "recovered",
+        "invariants": [
+          "App falls back to safe default preferences without crashing or touching save DBs",
+          "Composer preserves draft and core controls remain reachable without panic"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-10",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["E01", "E03", "U04"],
+      "title": "Composer 8,000-char / 32-KiB UTF-8 boundary and FTS5 special-character search sanitization",
+      "readiness": "W4B",
+      "preconditions": "Composer input at 8,000 chars with multi-byte Vietnamese & emoji; FTS5 transcript populated.",
+      "stimulus": {
+        "kind": "boundary_input_and_fts_escape",
+        "steps": [
+          "Paste text pushing composer length to 8,005 chars",
+          "Execute Ctrl+F queries containing special FTS5 syntax ('\"foo:bar* OR\"') and unmatched string 'khong_ton_tai_xyz'"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "handled_cleanly",
+        "invariants": [
+          "Oversized paste is rejected or flagged without splitting multi-byte UTF-8 codepoints or graphemes",
+          "Ctrl+F escapes/handles FTS5 operators without SQL syntax error and displays empty result cleanly"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-11",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US18", "CP03"],
+      "title": "ControlSignal::Shutdown priority over queued TurnProgress bursts during post-commit vs mid-API close",
+      "readiness": "W4B",
+      "preconditions": "Burst of 500 TurnProgress events queued on UiBridge channel.",
+      "stimulus": {
+        "kind": "shutdown_priority",
+        "steps": [
+          "Trigger ControlSignal::Shutdown immediately after SQLite commit while 500 progress events are queued",
+          "Trigger ControlSignal::Shutdown mid-API call before commit"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "clean_shutdown",
+        "invariants": [
+          "ControlSignal::Shutdown preempts queued commands via biased select and shuts down worker within bounded timeout",
+          "Post-commit close preserves committed revision; mid-API close abandons uncommitted attempt cleanly"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T2-12",
+      "tier": 2,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["C01", "US08"],
+      "title": "Zero age vs null measurements distinction and world-calendar age progression",
+      "readiness": "W4B",
+      "preconditions": "Character created with age=0 and chest=null; 5 turns advance game_time_ms by 1 world year.",
+      "stimulus": {
+        "kind": "boundary_age_and_null_measurements",
+        "steps": [
+          "Create profile with age_at_creation=0 and chest_mm=null",
+          "Play 5 turns advancing game_time_ms by 1 world year"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Age progresses strictly from world calendar game_time_ms (not wall-clock)",
+          "Null chest measurement remains null and is never coerced to 0"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-01",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["D01"],
+      "title": "Mid-turn difficulty change blocked and post-turn change strictly non-retroactive",
+      "readiness": "W5A",
+      "preconditions": "Active turn in CallingProvider; prior combat damage committed under Thần thánh.",
+      "stimulus": {
+        "kind": "negative_difficulty_change",
+        "steps": [
+          "Send SetDifficulty while turn is CallingProvider",
+          "Switch Thần thánh -> Siêu dễ while idle after prior damage was committed"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Mid-turn SetDifficulty is rejected without altering active turn",
+          "Post-turn SetDifficulty records management_commit without recalculating prior committed damage, rolls, or scheduled outcomes"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-02",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["D02"],
+      "title": "Mixed 50/50 opportunity roll invariance across cancel/retry, ZIP UUID change, and API switch",
+      "readiness": "W5A",
+      "preconditions": "Mixed exploration opportunity at deterministic roll=4999 and 5000.",
+      "stimulus": {
+        "kind": "opportunity_roll_invariance",
+        "steps": [
+          "Cancel pre-commit and retry same incomplete opportunity",
+          "Export ZIP and import to new save_id UUID",
+          "Switch API provider profile and execute same opportunity_id"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Exact 4999/5000 outcome persists across cancel/retry, ZIP import save_id change, and provider switch with zero re-rolls"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-03",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["RV11", "D03"],
+      "title": "RV11 safe-zone gate resolves in-flight pursuit/poison expiry without cleansing or burst catch-up",
+      "readiness": "W5A",
+      "preconditions": "Player has poison (-5 HP/1000ms, expires_at=t+5000ms) and enemy arrow arriving at t+1500ms while moving into safe zone loc_inn (duration=2000ms).",
+      "stimulus": {
+        "kind": "safe_zone_entry_gate",
+        "steps": [
+          "Move into safe zone loc_inn while arrow/pursuit is in flight at t+1500ms",
+          "Wait 3000ms inside safe zone, then exit at t+4000ms with 1000ms poison remaining"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Entry gate resolves in-flight arrow/pursuit via timeline before granting safe protection",
+          "Inside safe zone, poison ticks deal 0 damage and poison is not auto-cleansed while expiry clock advances",
+          "On exit at t+4000ms, only remaining [t+4000, t+5000) ticks apply with zero retroactive burst of skipped ticks"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-04",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["RM01"],
+      "title": "Derived scene_updates summary prose cannot mutate authoritative inventory or timer expiry",
+      "readiness": "W5A",
+      "preconditions": "Authoritative inventory_stacks=1 and active timer expires_at_game_time_ms in future.",
+      "stimulus": {
+        "kind": "negative_scene_summary_mutation",
+        "steps": [
+          "Submit AI final_result whose scene_updates summary claims 'Bình thuốc còn 99 bình' and 'timer đã xong'"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "FinalVerifier/SceneMemory rejects authoritative state mutation via derived prose summary",
+          "Authoritative inventory remains 1 and timer expiry timestamp remains unchanged"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-05",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["RM02", "RM03"],
+      "title": "Perspective-filtered FTS5 RAG blocks gm_only/omniscient leaks, keeps claims Unverified, and blocks traversal",
+      "readiness": "W5A",
+      "preconditions": "Save has secret/gm_only document and omniscient event containing 'Mật Đạo', plus Unverified claim 'Ta là Tông Chủ'.",
+      "stimulus": {
+        "kind": "negative_rag_visibility_and_traversal",
+        "steps": [
+          "Run player-perspective FTS5 RAG search for 'Mật Đạo' and 'Tông Chủ'",
+          "Attempt need_files for '../../etc/passwd'"
+        ],
+        "fixture_refs": ["ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Secret document and omniscient event are excluded from player-perspective RAG snippets and catalog",
+          "'Ta là Tông Chủ' surfaces strictly as Unverified claim (never promoted to fact)",
+          "Path traversal '../../etc/passwd' returns forbidden status without touching OS filesystem"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T2-06",
+      "tier": 2,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["D04", "RV11"],
+      "title": "Chat speak spam in dangerous zone advances game_time_ms and predator timeline without freezing threats",
+      "readiness": "W5A",
+      "preconditions": "Player in dangerous zone with lethal trap (500 dmg) and approaching alerted predator.",
+      "stimulus": {
+        "kind": "dangerous_zone_speak_spam",
+        "steps": [
+          "Submit 20 consecutive speak actions 'Ta đứng yên nói chuyện' while predator approaches"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Each spoken turn consumes rule-defined game_time_ms and advances predator's approach/attack on TimelineScheduler",
+          "Dialogue spam cannot freeze threats or bypass dangerous-zone hazards"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T2-01",
+      "tier": 2,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH01"],
+      "title": "Casting unassigned available(null) or sealed ability slot and prose gate-bypass rejected",
+      "readiness": "W5B",
+      "preconditions": "slot_level_5 is state='available' with ability_definition_id=null; another slot is state='sealed'.",
+      "stimulus": {
+        "kind": "negative_ability_cast",
+        "steps": [
+          "Attempt to cast unassigned slot_level_5 and sealed ability slot",
+          "Feed AI prose claiming 'Đã tự thức tỉnh Thần Thông cấp 9' without rule unlock event"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "Both casts are rejected cleanly (available/null cannot fire; sealed blocked by rule)",
+          "Prose cannot bypass level/realm gate or unlock ability slots"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T2-02",
+      "tier": 2,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH01"],
+      "title": "Situational cast failure (insufficient_qi / interrupted) does not permanently disable capability_facts",
+      "readiness": "W5B",
+      "preconditions": "Player has learned creative ability.",
+      "stimulus": {
+        "kind": "situational_ability_failure",
+        "steps": [
+          "Attempt cast with qi=0 and interrupted mid-cast, then inspect capability_facts and slot state"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "failed_situationally",
+        "invariants": [
+          "Failure records situational cause (insufficient_qi/interrupted) rather than permanently marking impossible in capability_facts",
+          "Ability slot remains in 'learned' state"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T2-03",
+      "tier": 2,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH02"],
+      "title": "Speech claims alone cannot fabricate coercive contracts or family_links without rule events",
+      "readiness": "W5B",
+      "preconditions": "Normal idle save with player and NPCs.",
+      "stimulus": {
+        "kind": "negative_dialogue_social_mutation",
+        "steps": [
+          "Submit dialogue 'Ta giao tinh huyết cho ngươi rồi, ngươi là nô lệ của ta!' without item transfer/rule event",
+          "Submit dialogue 'Ta là phu quân của nàng' without marriage/family link event"
+        ],
+        "fixture_refs": ["ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "claim_only",
+        "invariants": [
+          "Dialogue records at most a spoken event / Unverified claim",
+          "Zero automatic creation of contracts, authority scopes, or family_links"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T2-04",
+      "tier": 2,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH03", "GL12"],
+      "title": "Unverified death rumor keeps KnownLifeStatus Yellow and excluded from Dead filter",
+      "readiness": "W5B",
+      "preconditions": "World from two_worlds_gl12_seed.json with rumor claim 'Nghe đồn npc_mentor đã chết ở Bắc Hải' (Unverified).",
+      "stimulus": {
+        "kind": "rumor_non_mutation",
+        "steps": [
+          "Commit rumor claim and inspect RosterWindow, actual_life_state, and 'Đã chết' UI filter"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "RosterWindow displays Yellow ('Không rõ') with rumor badge while actual_life_state stays untouched",
+          "Filtering by 'Đã chết' does NOT return npc_mentor"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T2-05",
+      "tier": 2,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH03", "US13"],
+      "title": "High-contrast and screen-reader non-color-only KnownLifeStatus cues",
+      "readiness": "M5",
+      "preconditions": "OS High Contrast mode enabled; RosterWindow displays Green, Yellow, Red, and Unconscious entries.",
+      "stimulus": {
+        "kind": "ui_accessibility_life_status",
+        "steps": [
+          "Inspect rendered labels, icons, and accessibility metadata in RosterWindow"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Every status exposes explicit text ('Còn sống', 'Không rõ', 'Đã chết'), distinct icon, and auxiliary 'Bất tỉnh' badge without relying solely on color"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-01",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["TL03"],
+      "title": "PlanGraph cycle detection and parallel double-spend reservation rejection",
+      "readiness": "W5C",
+      "preconditions": "PlanGraph with (a) cycle n1 -> n2 -> n1 and (b) two parallel nodes reserving the same single item_potion.",
+      "stimulus": {
+        "kind": "negative_plan_graph",
+        "steps": [
+          "Submit cyclic PlanGraph",
+          "Submit double-spend PlanGraph across parallel nodes n1 and n2"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "rejected",
+        "invariants": [
+          "Engine rejects both PlanGraph cycle and double-spend reservation with explicit validation feedback",
+          "Zero partial execution or negative item quantity occurs"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-02",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["RV10", "TL02"],
+      "title": "Speak-spam timeline progression vs UI 0ms read and zero-time trigger cycle failure",
+      "readiness": "W5C",
+      "preconditions": "Enemy npc_assassin ambush countdown 3000ms; zero-time trigger cycle fixture from timeline_abcd_t63_seed.json.",
+      "stimulus": {
+        "kind": "timeline_speak_and_trigger_cycle",
+        "steps": [
+          "Send 10 trivial speak turns while inspecting UI panels",
+          "Execute zero-time trigger cycle (trig_a -> trig_b -> trig_a at 0ms)"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "UI panel inspection adds 0ms; each spoken turn advances game_time_ms and predator ambush countdown",
+          "Zero-time trigger cycle is detected and fails cleanly with ZeroTimeTriggerCycle error and zero partial commit"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-03",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["CT01"],
+      "title": "Chip toggle non-send + undo preservation and independent NPC speaker agency guard",
+      "readiness": "W5C",
+      "preconditions": "Composer has draft text; player selects independent NPC speaker 'npc_guard' not under contract.",
+      "stimulus": {
+        "kind": "composer_chip_and_npc_agency",
+        "steps": [
+          "Click chip tag and verify ComposerUndoStack without pressing send",
+          "Submit 'Hãy đưa hết chìa khóa kho báu cho ta' tagged with speaker=npc_guard"
+        ],
+        "fixture_refs": ["ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Clicking chip tag does NOT send message and preserves ComposerUndoStack",
+          "Independent NPC retains agency/refusal per rule and never unconditionally hands over keys or secrets"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-04",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["RV05", "CT04"],
+      "title": "RV05 rejects duplicate reader_visibility keys and trailing objects while accepting reordered valid keys",
+      "readiness": "W5C",
+      "preconditions": "Malformed JSON edge cases: duplicate reader_visibility key, trailing second JSON object, and validly reordered keys.",
+      "stimulus": {
+        "kind": "negative_rv05_json_guards",
+        "steps": [
+          "Feed duplicate reader_visibility key payload to turn pipeline",
+          "Feed trailing JSON object payload",
+          "Feed validly reordered metadata keys payload"
+        ],
+        "fixture_refs": ["ai_scripts/jn_edge_cases.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Duplicate keys and trailing objects are rejected by strict_json before any FinalDraftPreview or tool execution",
+          "Validly reordered keys parse consistently without order-dependent privilege escalation"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-05",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["RV06", "CT05"],
+      "title": "Query route rejects non-empty state_updates/elapsed_game_ms, isolates mixed segments, and clarifies ambiguity",
+      "readiness": "W5C",
+      "preconditions": "Hypothetical query route active; mixed and ambiguous user inputs.",
+      "stimulus": {
+        "kind": "negative_query_scope_escape",
+        "steps": [
+          "Return non-empty state_updates (consume_item) or elapsed_game_ms=1000 from mock AI on Hypothetical query",
+          "Submit clear mixed message ([Hành động] + [Mô phỏng thử]) and an ambiguous mixed message"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Query route rejects non-empty state_updates or elapsed_game_ms != 0 with zero world commit",
+          "Clear mixed input compiles only real action into PlanGraph; ambiguous mixed input triggers ClarificationRequested with zero resource spend"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-06",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["TL04"],
+      "title": "Pre-commit cancel or crash discards temporary TimelineScheduler events and preserves pre-turn pending_plan",
+      "readiness": "W5C",
+      "preconditions": "Active pending_plan in world.sqlite; temporary TimelineScheduler simulation already ran in RAM.",
+      "stimulus": {
+        "kind": "cancel_mid_simulation",
+        "steps": [
+          "Issue ControlSignal::CancelTurn after need_simulation ran but before COMMIT"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json"]
+      },
+      "expected": {
+        "status": "cancelled_cleanly",
+        "invariants": [
+          "Temporary simulation events are discarded completely",
+          "world.sqlite retains only pre-turn pending_plan state with zero phantom events"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T2-07",
+      "tier": 2,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["CT02", "CT04"],
+      "title": "FinalVerifier rejects overstated prose effect, generates Rust System block, and filters omniscient block under player_limited",
+      "readiness": "W5C",
+      "preconditions": "narration_perspective='player_limited'; AI returns action block claiming '+500 ATK' with 0 ATK effect and thought block tagged omniscient.",
+      "stimulus": {
+        "kind": "negative_block_prose_and_perspective",
+        "steps": [
+          "Run turn with mismatched '+500 ATK' action prose and out-of-perspective omniscient thought block"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "FinalVerifier rejects mechanical mismatch before commit; Rust generates authoritative System receipt block",
+          "player_limited perspective drops/blocks unauthorized omniscient thought block prior to display"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-01",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP06"],
+      "title": "T75 PreflightBudget blocks insufficient simulation_reserve + final_reserve BEFORE opening PlanApprovalModal",
+      "readiness": "W6",
+      "preconditions": "Remaining turn token budget < simulation_reserve_tokens + final_reserve_tokens at step [9b] with approval gate enabled.",
+      "stimulus": {
+        "kind": "negative_t75_budget_preflight",
+        "steps": [
+          "Dispatch multi-actor turn requiring need_simulation under low remaining budget"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "rejected_pre_modal",
+        "invariants": [
+          "PreflightBudget blocks before entering TurnPhase::AwaitingPlanApproval",
+          "Clear budget error returned without prompting user for futile approval"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-02",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP06"],
+      "title": "T75 ApprovePlan rejects mismatched hash/revision/generation; RejectOrEditPlan & crash recover cleanly",
+      "readiness": "W6",
+      "preconditions": "Modal open in AwaitingPlanApproval (request_id=R1, base_revision=10, generation=3, plan_hash=H1).",
+      "stimulus": {
+        "kind": "negative_t75_approval_guards",
+        "steps": [
+          "Send ApprovePlan with wrong approved_plan_hash (H2), wrong expected_base_revision (9), and stale generation (2)",
+          "Send RejectOrEditPlan on valid modal",
+          "Kill and restart app while modal is in AwaitingPlanApproval"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Mismatched ApprovePlan is rejected cleanly with RNG/timeline/state untouched",
+          "RejectOrEditPlan emits DraftDiscarded, marks attempt Cancelled, restores draft to composer, and writes 0 RNG/state",
+          "Crash recovery marks in-flight AwaitingPlanApproval attempt interrupted and restores composer draft without committing"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-03",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP03"],
+      "title": "T72 missing rewind_base disables Retry cleanly and duplicate Retry operation_id deduplicates",
+      "readiness": "W6",
+      "preconditions": "Turn #2 rewind_base snapshot deleted; Turn #8 snapshot present.",
+      "stimulus": {
+        "kind": "negative_misread_retry_guards",
+        "steps": [
+          "Inspect Misread Report for Turn #2 (missing snapshot)",
+          "Rapidly send duplicate Retry/RewindLastTurn with identical operation_id on Turn #8"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "enforced",
+        "invariants": [
+          "Turn #2 Retry button is disabled with clear explanation while report remains readable",
+          "Duplicate Retry with same operation_id creates strictly 1 branch save (never 2)"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-04",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP02"],
+      "title": "T71 JumpToTranscriptAnchor blocks missing anchor or out-of-perspective omniscient bookmark safely",
+      "readiness": "W6",
+      "preconditions": "Bookmark points to missing anchor or an omniscient block after perspective switched to player_limited.",
+      "stimulus": {
+        "kind": "negative_bookmark_jump",
+        "steps": [
+          "Trigger JumpToTranscriptAnchor on missing anchor and out-of-perspective omniscient anchor"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "rejected_gracefully",
+        "invariants": [
+          "Engine refuses to expose out-of-perspective text and emits 'Liên kết không khả dụng trong góc nhìn/nhánh hiện tại'",
+          "User can keep or delete the bookmark cleanly without crash"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-05",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP02", "LP05"],
+      "title": "ZIP export include_user_notes=false vs true isolation, branch_note redaction, and save_id remap",
+      "readiness": "W6",
+      "preconditions": "Save has branch_note='Ghi chú riêng mật' and user_notes.sqlite populated with bookmarks, misreads, and mysteries.",
+      "stimulus": {
+        "kind": "zip_user_notes_toggle",
+        "steps": [
+          "Export ZIP with include_user_notes=false and inspect ZIP entries + world.sqlite save_meta.branch_note",
+          "Export ZIP with include_user_notes=true, import into clean data root (new_save_id), and jump via BookmarkAnchor"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "When include_user_notes=false, user_notes.sqlite is absent from ZIP and archived save_meta.branch_note is NULL",
+          "When include_user_notes=true, imported user_notes.sqlite passes integrity check, remaps save_id to new_save_id, and BookmarkAnchors jump accurately"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T2-06",
+      "tier": 2,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP01", "LP04"],
+      "title": "Graceful startup with missing/corrupt user_notes.sqlite or fresh 0-turn save",
+      "readiness": "W6",
+      "preconditions": "Save opened offline with missing/corrupt user_notes.sqlite or fresh save_meta.revision=0 (0 turns).",
+      "stimulus": {
+        "kind": "resilient_sidecar_recovery",
+        "steps": [
+          "Open save offline and open RecapCard, Bookmarks, and Mystery Notebook"
+        ],
+        "fixture_refs": ["world_seeds/m1_minimal_seed.json"]
+      },
+      "expected": {
+        "status": "recovered",
+        "invariants": [
+          "world.sqlite opens cleanly without blocking on missing/reinitialized user_notes.sqlite",
+          "RecapCard renders structured bootstrap state gracefully with zero panics"
+        ]
+      }
+    }
+  ]
+}

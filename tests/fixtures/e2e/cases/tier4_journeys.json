@@ -1,0 +1,166 @@
+{
+  "tier": 4,
+  "cases": [
+    {
+      "id": "E2E-T4-01",
+      "tier": 4,
+      "feature_areas": ["FA01", "FA02", "FA03", "FA04"],
+      "requirement_ids": ["US01", "US02", "US03", "US04", "US05", "US06", "US16", "US17", "RV01", "RV02", "RV09", "GL02", "GL04", "GL08", "TR02", "RW02"],
+      "title": "Complete Golden Path (10 + 1 Turns) across bootstrap, quest loop, crash recovery, rewind branch, ZIP portability, and provider switch",
+      "readiness": "M4",
+      "preconditions": "Clean data root; MockProvider_A and MockProvider_B configured in providers_e2e.toml.",
+      "stimulus": {
+        "kind": "e2e_journey_golden_path",
+        "steps": [
+          "Bootstrap tu_tien_co_ban world 'Thanh Vân Giới' for 'Trần Mộ', preview 4 locations & 5 NPCs, regenerate once, confirm (rev=1)",
+          "Turn 1: Speak with gate guard (1-call final_result, rev 1->2); Turn 2: Accept 3-step quest_herb via 3-round need_files loop (rev 2->3); Turn 3: Move along valid edge (rev 3->4)",
+          "Turn 4: Attempt unowned pill (blocked, rev 4->5) then buy 1 pill; Turn 5: Combat with bandit triggering need_simulation RNG lock & single loot drop (rev 5->6); Turn 6: Re-loot dead bandit blocked (rev 6->7)",
+          "Turn 7: Drink +25 pill at 90/100 HP -> repair overstated '25 HP' prose to '+10 HP' (rev 7->8); Turn 8: Hand in quest_herb (+reward, +4 affinity, rev 8->9); Turn 9: Re-submit quest_herb denied (rev 9->10); Turn 10: Cultivate (rev 10->11)",
+          "Branch from Turn 5 snapshot (rev 5) verifying original rev 11 intact; inject pre-commit fault kill on Turn 12 confirming rev 11 recovery",
+          "Export default .yourtruyen.zip (VACUUM INTO), import on clean data_root, switch to MockProvider_B, play Turn 11/12 referencing Turn 2/5, and replay identical request_id"
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "ai_scripts/loop_1call_final.json", "ai_scripts/loop_3call_need_files.json", "ai_scripts/clamp_and_simulation_scripts.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Every committed turn increments revision_after = revision_before + 1 atomically",
+          "Duplicate request_id triggers 0 AI calls to MockProvider_B and returns cached result",
+          "Exported ZIP passes VACUUM INTO raw-byte trace hygiene scan and preserves 100% state/RNG parity across clean-root import and provider switch"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T4-02",
+      "tier": 4,
+      "feature_areas": ["FA02", "FA03", "FA04"],
+      "requirement_ids": ["RV06", "RV10", "G02", "G08", "JN01", "JN03", "ST01", "TR01", "GL04", "GL09"],
+      "title": "Long-session mixed play: 60 queries, sealed/immobilized debuffs, stream repair, and >50-turn trace retention",
+      "readiness": "W4B",
+      "preconditions": "Ongoing save at revision=20 with streaming enabled and opt-in json_normalizer.",
+      "stimulus": {
+        "kind": "e2e_journey_long_mixed_play",
+        "steps": [
+          "Execute 60 [Mô phỏng thử] and [Ngoài truyện] queries before dungeon raid",
+          "Enter combat, receive sealed + immobilized debuffs, attempt cultivate & unconnected move while speaking advances timeline for enemy strike",
+          "Stream fragmented UTF-8 Vietnamese JSON wrapped in BOM + fence with nested quote error on attempt 1, then repair on attempt 2",
+          "Play 55 further gameplay turns, trigger Lưu màn chơi (Ctrl+S), and export default .yourtruyen.zip"
+        ],
+        "fixture_refs": ["ai_scripts/jn_edge_cases.json", "configs/stream_sse_utf8_cases.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "60 queries cause 0 revision bumps, 0 game_time_ms ticks, and 0 inventory mutations",
+          "DraftDiscarded clears failed attempt 1 preview; only repaired attempt 2 commits to official transcript",
+          "TR01/GL09 prunes raw HTTP bodies beyond 50 gameplay turns and caps query/failed traces under 100 exchanges / 32 MiB while ZIP passes integrity, FK, and raw-byte scans"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T4-03",
+      "tier": 4,
+      "feature_areas": ["FA01", "FA02", "FA03", "FA04", "FA05", "FA06", "FA09"],
+      "requirement_ids": ["US08", "US11", "US12", "D02", "D03", "TR01", "LP01", "LP02", "LP03", "LP05", "E03", "RW01"],
+      "title": "Long playtest with zone traversal, trace retention, offline RecapCard, bookmarks, misread recovery, and branch tree management",
+      "readiness": "W6",
+      "preconditions": "Clean app with embedded SVN-Avenir Next font and Trung bình difficulty.",
+      "stimulus": {
+        "kind": "e2e_journey_long_play_utilities",
+        "steps": [
+          "Create world with custom CharacterProfile (nullable measurements, Vietnamese comma decimals, Trung bình preset)",
+          "Play 65 Gameplay turns crossing safe -> mixed (deterministic 50/50 roll) -> dangerous zones triggering TR01 retention",
+          "Restart offline (no API configured): dismiss/reopen RecapCard, add/edit bookmark on turn #3, report AI misread on turn #12 (raw trace purged)",
+          "Restart app, jump via bookmark & Ctrl+F to turn #3, rewind from turn #12 snapshot into a new branch, rename branch, delete intermediate parent, and continue playing"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json", "configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Offline RecapCard, bookmarks, and misread reports never modify world.sqlite SHA-256 or save_meta.revision",
+          "Deleted parent branch renders placeholder node cleanly without breaking child branches or transcript jump",
+          "Rewind from turn #12 restores input/tags cleanly even after raw HTTP trace expired"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T4-04",
+      "tier": 4,
+      "feature_areas": ["FA06", "FA07", "FA09"],
+      "requirement_ids": ["US12", "US13", "CH02", "CH03", "GL12", "LP04", "RM02"],
+      "title": "Multi-branch mystery investigation with strict GL12 KnownLifeStatus and branch-scoped claim isolation",
+      "readiness": "W6",
+      "preconditions": "narration_perspective='omniscient_controlled'; npc_spy bound by coercive contract (low trust) with active Green observation.",
+      "stimulus": {
+        "kind": "e2e_journey_mystery_isolation",
+        "steps": [
+          "Split branch at turn #10 into Branch_Alpha and Branch_Beta",
+          "In Branch_Alpha, npc_spy secretly dies off-screen at t+2s, observation expires (Yellow), then ConfirmedByEvent reveals death (Red in RosterWindow, 'Đã xác minh' in T73 Mystery Notebook)",
+          "In Branch_Beta, evidence is never found; rapidly switch between Branch_Alpha and Branch_Beta and compare against identical-observation W_Alive baseline"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json", "world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Before observation expiry, outputs are bit-identical between secret Alive and secret Dead worlds (GL12)",
+          "Branch_Beta Mystery Notebook shows 'Chưa rõ' with zero leak in RAG, FTS5, bookmarks, or exports"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T4-05",
+      "tier": 4,
+      "feature_areas": ["FA03", "FA05", "FA08", "FA09"],
+      "requirement_ids": ["US14", "US15", "ST01", "ST03", "CP02", "TL01", "CT01", "CT04", "CT05", "RV05", "RV06", "GL08", "LP06"],
+      "title": "Coordinated multi-actor battle with >180s T75 approval pause, UTF-8 SSE streaming, and clamped healing repair",
+      "readiness": "W6",
+      "preconditions": "Streaming Auto + show_final_draft=true + T75 Plan Approval Gate enabled; player at 90/100 HP with +25 potion and canonical A/B/C/D party.",
+      "stimulus": {
+        "kind": "e2e_journey_coordinated_t75_battle",
+        "steps": [
+          "Submit [Mô phỏng thử] query via Vietnamese IME + Chip Composer",
+          "Compose private [Suy nghĩ] + 10-action [Hành động] coordinated party plan (A cover, B fire, C [800, 3000) shield, player drinks +25 potion)",
+          "Pause 190s wall-clock in TurnPhase::AwaitingPlanApproval at step [9b] before clicking ApprovePlan",
+          "Stream fragmented UTF-8 SSE final_result initially claiming '25 HP', reject via GL08, accept repaired '10 HP (100/100)', and commit"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json", "configs/stream_sse_utf8_cases.json", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "[Mô phỏng thử] runs via query_runner with elapsed_game_ms=0",
+          "190s modal pause does not hit 180s execution timeout; ApprovePlan locks locked_plan_hash and executes TimelineScheduler once",
+          "GL08 repairs overstated prose before commit; System receipt commits HP=100/100 with zero leaked omniscient blocks"
+        ]
+      }
+    },
+    {
+      "id": "E2E-T4-06",
+      "tier": 4,
+      "feature_areas": ["FA05", "FA06", "FA08"],
+      "requirement_ids": ["US18", "US19", "A11", "A12", "M01", "M02", "UP01", "UP02", "CP01", "CP04", "CP05", "CP06", "CP08", "GL11", "TL04"],
+      "title": "Cross-OS .yourtruyen.zip portability, provider/keyring setup, theme/SVN-Avenir Next fallback, and notify-only update flow",
+      "readiness": "M5",
+      "preconditions": "OS 1 (Windows) with custom OS font, Đọc truyện preset, Dark theme, pending npc_b 10,000ms timer; clean OS 2 (Linux/macOS) without Windows font or API key.",
+      "stimulus": {
+        "kind": "e2e_journey_cross_os_portability",
+        "steps": [
+          "On OS 1 after 10 turns with pending 10,000ms timer, export default .yourtruyen.zip (include_raw_ai_trace=false, include_user_notes=false)",
+          "On clean OS 2: inspect AboutDialog, run notify-only UpdateChecker (v0.2.0 -> Skip -> restart silent -> manual shows), import ZIP",
+          "Verify missing OS font fallback to embedded SVN-Avenir Next, configure new API key in OS SecretStore, discover models + Probe, and play Turn 11"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json", "configs/preferences_e2e.toml", "configs/providers_e2e.toml", "configs/update_manifest_up01_04.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Missing OS font falls back cleanly to embedded SVN-Avenir Next without failing save open",
+          "ZIP excludes user_notes, preferences.toml, providers.toml, API keys, and raw traces (VACUUM INTO verified)",
+          "Turn 11 on OS 2 resumes exact 10,000ms pending timer and state hash using OS 2's SecretStore credential"
+        ]
+      }
+    }
+  ]
+}

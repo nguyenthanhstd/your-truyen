@@ -1,0 +1,114 @@
+{
+  "script_id": "loop_3call_need_files",
+  "description": "3-call need_files -> need_files -> final_result script plus parallel tool_call_id variant (LOOP01, LOOP04, LOOP09, A01, A04)",
+  "requirement_ids": ["US16", "A01", "A04", "LOOP01", "LOOP04", "LOOP09"],
+  "expected_http_requests": 3,
+  "exchanges": [
+    {
+      "round": 1,
+      "expected_request": {
+        "loop_flag": "loop_1",
+        "mode": "collect_context"
+      },
+      "http_status": 200,
+      "response_body": {
+        "protocol_version": 2,
+        "type": "need_files",
+        "request_id": "turn_e2e_3call_001",
+        "loop_flag": "loop_1",
+        "files": [
+          { "file_id": "file_001", "reason": "Đọc trạng thái người chơi tại Sơn Môn" },
+          { "file_id": "file_005", "reason": "Đọc hồ sơ đệ tử trực cổng 002" }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "expected_request": {
+        "loop_flag": "loop_2",
+        "must_contain_file_paths": ["world/player/status.md", "world/npcs/npc_002.md"],
+        "expected_source_revision": 42
+      },
+      "http_status": 200,
+      "response_body": {
+        "protocol_version": 2,
+        "type": "need_files",
+        "request_id": "turn_e2e_3call_001",
+        "loop_flag": "loop_2",
+        "files": [
+          "world/items/world_control_phone.md"
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "expected_request": {
+        "loop_flag": "loop_3",
+        "must_retain_original_action": "Kiểm tra thiết bị cùng 002",
+        "must_contain_file_paths": [
+          "world/player/status.md",
+          "world/npcs/npc_002.md",
+          "world/items/world_control_phone.md"
+        ]
+      },
+      "http_status": 200,
+      "response_body": {
+        "protocol_version": 2,
+        "type": "final_result",
+        "request_id": "turn_e2e_3call_001",
+        "loop_flag": "loop_3",
+        "base_revision": 42,
+        "blocks": [
+          {
+            "id": "b1",
+            "kind": "action",
+            "text": "Ngươi cùng Đệ tử 002 kiểm tra thiết bị liên lạc world_control_phone đang hoạt động tại Ngoại Viện.",
+            "reader_visibility": "player_scene",
+            "epistemic_status": "fact",
+            "known_by_entity_ids": ["player_1", "npc_002"]
+          }
+        ],
+        "action_result": {
+          "status": "success",
+          "summary": "Kiểm tra thành công world_control_phone cùng Đệ tử 002"
+        },
+        "plan": {
+          "nodes": [
+            {
+              "id": "n1",
+              "actor_id": "player_1",
+              "intent": { "type": "inspect", "target_id": "doc_world_control_phone" },
+              "depends_on": []
+            }
+          ],
+          "goal": "Kiểm tra thiết bị liên lạc"
+        },
+        "proposed_outcomes": {
+          "elapsed_game_ms": 1500,
+          "nodes": [
+            { "plan_node_id": "n1", "status": "success" }
+          ]
+        },
+        "state_updates": [],
+        "entities": [],
+        "scene_updates": {},
+        "memory_updates": { "facts": [], "claims": [], "beliefs": [] },
+        "cited_files": [
+          "world/player/status.md",
+          "world/npcs/npc_002.md",
+          "world/items/world_control_phone.md"
+        ],
+        "simulation_receipt_id": null,
+        "suggested_actions": []
+      }
+    }
+  ],
+  "parallel_tool_calls_variant": {
+    "requirement_ids": ["A04"],
+    "assistant_tool_calls": [
+      { "id": "call_id_A", "name": "need_files", "arguments": { "files": ["world/player/status.md"] } },
+      { "id": "call_id_B", "name": "need_files", "arguments": { "files": ["world/npcs/npc_002.md"] } }
+    ],
+    "expected_tool_result_ids": ["call_id_A", "call_id_B"]
+  }
+}

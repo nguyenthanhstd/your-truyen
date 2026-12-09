@@ -1,0 +1,87 @@
+{
+  "test_cases": [
+    {
+      "case_id": "TC_CTX_STANDARD_ASSEMBLY",
+      "description": "Lắp ghép bối cảnh chuẩn cho lượt Move với đầy đủ state, scene và catalog",
+      "budget_config": {
+        "max_context_tokens": 128000,
+        "output_reserve_tokens": 4096,
+        "simulation_reserve_tokens": 2048,
+        "tool_overhead_tokens": 512,
+        "safety_margin_tokens": 1024
+      },
+      "expected": {
+        "system_prompt_present": true,
+        "catalog_entries_count": 4,
+        "history_turns_retained": 2,
+        "user_message_deduplicated": true,
+        "truncated": false
+      }
+    },
+    {
+      "case_id": "TC_CTX_TIGHT_BUDGET_TRUNCATION",
+      "description": "Cắt tỉa lịch sử quá khứ khi ngân sách nhỏ hơn 5000 tokens",
+      "budget_config": {
+        "max_context_tokens": 4000,
+        "output_reserve_tokens": 2048,
+        "simulation_reserve_tokens": 512,
+        "tool_overhead_tokens": 256,
+        "safety_margin_tokens": 256
+      },
+      "expected": {
+        "history_turns_retained": 0,
+        "state_preserved": true,
+        "scene_memory_preserved": true
+      }
+    },
+    {
+      "case_id": "TC_CTX_32KIB_DOCUMENT_SLICED",
+      "description": "Cắt lát tài liệu lớn hơn 32 KiB kèm cursor và đảm bảo biên UTF-8",
+      "document_byte_size": 45000,
+      "expected": {
+        "read_bytes": 32768,
+        "truncated": true,
+        "cursor_next": 32768,
+        "valid_utf8": true
+      }
+    },
+    {
+      "case_id": "TC_CTX_VISIBILITY_ISOLATION",
+      "description": "Kiểm tra cách ly tri thức: NPC bí mật bị thương/chết ngoài màn hình không rò rỉ vào context người chơi",
+      "viewer_entity_id": "player_1",
+      "expected": {
+        "secret_doc_omitted": true,
+        "life_status_shown": "unknown",
+        "actual_life_state_hidden": true
+      }
+    },
+    {
+      "case_id": "TC_CTX_OFF_SCREEN_DEATH_MASKED",
+      "description": "NPC chết ngoài cảnh chơi hiển thị KnownLifeStatus::Unknown thay vì ActualLifeState::Dead",
+      "npc_id": "npc_offscreen",
+      "actual_life_state": "dead",
+      "expected": {
+        "known_life_status": "unknown",
+        "forbidden_leak_strings": ["dead", "chết"]
+      }
+    },
+    {
+      "case_id": "TC_CTX_VIETNAMESE_TOKEN_ESTIMATION",
+      "description": "Ước lượng token an toàn cho tiếng Việt có dấu với hệ số 1.8x từ",
+      "sample_text": "Tu tiên giả coi trọng đại đạo, một lòng hướng thiện.",
+      "expected": {
+        "word_count": 11,
+        "estimated_tokens": 20
+      }
+    },
+    {
+      "case_id": "TC_CTX_DEDUPLICATION_GUARD",
+      "description": "Không lặp lại user input trong prompt khởi đầu và lịch sử",
+      "user_input": "Đi tới Ngoại Viện",
+      "expected": {
+        "user_message_occurrences": 1,
+        "history_does_not_contain_current_input": true
+      }
+    }
+  ]
+}

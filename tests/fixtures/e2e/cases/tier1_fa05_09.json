@@ -1,0 +1,917 @@
+{
+  "tier": 1,
+  "cases": [
+    {
+      "id": "E2E-FA05-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US07", "E01", "E02", "E03", "U05"],
+      "title": "Focus-gated editor commands and paginated FTS5 transcript search on 1,000-turn save",
+      "readiness": "W4B",
+      "preconditions": "Save with 1,000 committed turns (50 msgs/page, turn #3 contains 'Huyền Thiết Kiếm'); composer focused with draft 'Kiểm tra túi đồ'.",
+      "stimulus": {
+        "kind": "ui_and_search",
+        "steps": [
+          "Execute Cut/Paste/Undo/Redo inside composer (Ctrl+X, Ctrl+V, Ctrl+Z, Ctrl+Y)",
+          "Focus read-only transcript, inspect Cut/Paste availability, and run Copy (Ctrl+C)",
+          "Trigger Ctrl+F search for 'Huyền Thiết Kiếm' while only page 20 (turns 951-1000) is rendered"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Composer draft mutates and restores cleanly; save_meta.revision and game_time_ms remain unchanged",
+          "Cut/Paste commands are disabled on read-only transcript and log; Copy succeeds",
+          "Initial save load completes < 2s with working set bounded by pagination",
+          "Ctrl+F queries transcript_fts/SQLite storage across unrendered pages, finds turn #3, and jumps to page 1"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US08", "C01", "C02"],
+      "title": "CharacterProfile typed decimals, null preservation, management_commit, ZIP round trip, and template isolation",
+      "readiness": "W4B",
+      "preconditions": "Active idle save at revision=5, turn_counter=5, game_time_ms=15000, profile initially has chest_mm=null.",
+      "stimulus": {
+        "kind": "profile_and_zip",
+        "steps": [
+          "Open Character Settings, enter height='172,5' cm, weight='60.5' kg, leave chest/waist/hips blank, enter Unicode notes 'Mắt phượng — ắằễộưỳ', Apply",
+          "Export .yourtruyen.zip and re-import into new save",
+          "Save Character Template and start a new World Draft from it"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "save_meta.revision increments to 6 while turn_counter stays 5 and game_time_ms stays 15000",
+          "character_profile_history records diff and character_stats remain unchanged (metadata never buffs stats)",
+          "ZIP round trip preserves height_mm=1725, weight_g=60500, and null measurements (never coerced to 0)",
+          "New character template carries profile metadata only with zero inventory, currency, or quest progress"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US09", "M01", "M02", "P03", "P04"],
+      "title": "Model discovery cache, separate Check Connect probe, and text-only capability degradation",
+      "readiness": "W4B",
+      "preconditions": "Mock HTTP server returning /v1/models ['model-alpha', 'model-beta'] with text-only capability (no tools, no system role) and profile local_mock.",
+      "stimulus": {
+        "kind": "http_provider_probe",
+        "steps": [
+          "Open Settings -> API tab without clicking Check Connect",
+          "Trigger RefreshModelList (GET /v1/models)",
+          "Select 'model-beta', click ProbeApiProfile (Check Connect), then submit 1 gameplay turn"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Opening Settings triggers 0 /chat/completions inference calls",
+          "/v1/models populates list without auto-picking 'model-alpha' over user selection; cache keys on (endpoint, credential_identity)",
+          "ProbeReport sets supports_tools=false and supports_system_role=false",
+          "Subsequent turn omits unsupported tools/response_format while enforcing full Rust validation"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["ST01", "ST03", "ST04"],
+      "title": "UTF-8 split SSE streaming, multi-tool delta assembly, and strict pre-preview gate",
+      "readiness": "W4B",
+      "preconditions": "Mock SSE server streaming protocol v2 final_result with multi-byte Vietnamese + emoji split mid-codepoint and multi-tool deltas; stream_mode='Auto', show_final_draft=true.",
+      "stimulus": {
+        "kind": "http_streaming_sse",
+        "steps": [
+          "Submit 1 gameplay turn against mock SSE endpoint",
+          "Observe UiEvent stream, inventory, and transcript before and after final chunk arrives"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml", "configs/stream_sse_utf8_cases.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "TurnProgress updates smoothly without corrupting split UTF-8 codepoints or executing partial tool args",
+          "FinalDraftPreview appears only after full candidate JSON passes strict_json, schema, and visibility checks",
+          "Before commit, inventory/stats remain at base_revision; on commit, preview is replaced by official TurnCommitted transcript + Rust System receipt"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US10", "A09", "A10", "A11", "A12", "GL11"],
+      "title": "Desktop 25/50/25 layout presets, themes, SVN-Avenir Next + fontdb system font, and preferences persistence",
+      "readiness": "W4B",
+      "preconditions": "App at 1440x900 on Desktop 3-column preset with embedded SVN-Avenir Next; composer has unsent draft 'Chờ đã' and undo history; transcript scrolled mid-page.",
+      "stimulus": {
+        "kind": "ui_appearance_and_prefs",
+        "steps": [
+          "Verify 25/50/25 column layout & 50/50 left split, then switch through Đọc truyện, Tập trung, Theo dõi tiến trình presets",
+          "Switch theme Sáng -> Tối -> Hệ thống and preview then Cancel",
+          "List OS fonts via fontdb, select an installed system font, zoom Primary++ / Primary+0, Apply, restart app, and export .yourtruyen.zip"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All 4 presets switch cleanly while preserving composer draft, selection, undo stack, and scroll offset with world.sqlite untouched",
+          "Preview Cancel reverts theme/font cleanly; Apply persists across restart in preferences.toml",
+          "Vietnamese sample 'Đường tu tiên — Ắ ằ ễ ộ ư ỳ' and emoji render cleanly; exported ZIP contains zero preferences.toml, providers.toml, or API keys"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US10", "U04", "CP02", "GL11"],
+      "title": "Vietnamese IME preedit guard and same-frame ImeEvent::Commit + Primary+Enter handling",
+      "readiness": "W4B",
+      "preconditions": "egui/eframe 0.37.0 composer focused with OS IME active (ImeEvent::Preedit('tu tie') -> ImeEvent::Commit('tu tiên')).",
+      "stimulus": {
+        "kind": "ui_ime_input",
+        "steps": [
+          "Press Primary+Enter while ImeEvent::Preedit is active",
+          "Send same-frame ImeEvent::Commit('tu tiên 🔥') + Primary+Enter",
+          "Submit turn and reload save"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Primary+Enter during active ImeEvent::Preedit does NOT dispatch SubmitAction",
+          "Same-frame ImeEvent::Commit + Primary+Enter commits final syllable 'tiên' before capturing text_original (zero dropped final character)",
+          "Round trip Composer -> SQLite -> ChatTranscript preserves exact UTF-8 grapheme sequence and emoji"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-07",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["U01", "U02", "U03", "CP03"],
+      "title": "Turn cancellation pre/post-commit boundaries and EngineEnvelope generation filtering",
+      "readiness": "W4B",
+      "preconditions": "Save A active; mock provider delays /chat/completions by 500ms; UiBridge uses UiWaker.",
+      "stimulus": {
+        "kind": "coordinator_cancel_and_switch",
+        "steps": [
+          "Submit turn on Save A and issue ControlSignal::CancelTurn after 50ms while awaiting HTTP",
+          "Submit another turn and issue CancelTurn after engine enters Committing (BEGIN IMMEDIATE)",
+          "Start slow turn on Save A, immediately switch to Save B, and let Save A respond late"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Pre-commit cancel emits TurnCancelled promptly, discards late HTTP response, leaves revision unchanged, and preserves recoverable input",
+          "Post-commit-start cancel reports committing/real TurnCommitted outcome without falsely reporting TurnCancelled",
+          "EngineEnvelope from Save A carries stale save_id/generation and is dropped; Save B UI shows zero contamination"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-08",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US19", "UP01", "UP02"],
+      "title": "Notify-only startup UpdateChecker, non-blocking indicator, and skipped version suppression",
+      "readiness": "W4B",
+      "preconditions": "App version 0.1.0; mock manifest server serves UpdateManifest latest_version='v0.2.0'; check_updates_on_startup=true.",
+      "stimulus": {
+        "kind": "http_update_check",
+        "steps": [
+          "Launch app (automatic startup check) while a gameplay turn is active",
+          "Open Trợ giúp -> Kiểm tra cập nhật…, inspect UpdateDialog, click 'Bỏ qua phiên bản này'",
+          "Restart app and verify auto-check vs manual Trợ giúp -> Kiểm tra cập nhật…"
+        ],
+        "fixture_refs": ["configs/update_manifest_up01_04.json", "configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Startup check shows non-blocking indicator on Trợ giúp and Status Bar with zero modal popup interrupting turn and zero binary download/overwrite",
+          "preferences.toml records skipped_update_version='0.2.0' and clears badge",
+          "On restart, auto-check suppresses 0.2.0 notification while manual check still opens UpdateDialog for 0.2.0"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-09",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US19"],
+      "title": "Help AboutDialog metadata, clipboard copy, and HTTPS-only external links",
+      "readiness": "W4B",
+      "preconditions": "Application running normally.",
+      "stimulus": {
+        "kind": "ui_about_dialog",
+        "steps": [
+          "Open Trợ giúp -> Giới thiệu tác giả (About)…",
+          "Click [Sao chép thông tin phiên bản]",
+          "Click an https:// project link"
+        ],
+        "fixture_refs": ["configs/update_manifest_up01_04.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "AboutDialog displays 'Your Truyện - NT Studio Text Game', author 'NT Studio', app version, Save Schema, Protocol v2, Rule Pack, OS/arch",
+          "Copy places exact formatted metadata onto clipboard",
+          "External link validates https:// scheme before invoking OS launcher"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-10",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["US18", "CP01", "CP04", "CP05"],
+      "title": "Cross-OS AppPaths Unicode root isolation and portable ZIP state/RNG parity",
+      "readiness": "M5",
+      "preconditions": "Clean OS environments with Unicode user data root path (e.g. D:\\NgườiChơi\\DữLiệu).",
+      "stimulus": {
+        "kind": "cross_os_portability",
+        "steps": [
+          "Resolve AppPaths, initialize save, and play 10 turns",
+          "Export .yourtruyen.zip on OS A, import on clean OS B, configure local API key in OS B SecretStore, and play turn 11"
+        ],
+        "fixture_refs": ["world_seeds/golden_path_10plus1_seed.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "AppPaths separates config/data/cache and stores saves strictly in data root with full Unicode path support",
+          "Imported save preserves state hash, receipts, typed blocks, pending timers, and rng_namespace identically",
+          "Turn 11 executes cleanly using OS B's local credential with zero Windows-only path/type leakage"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-11",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["CP06", "CP08"],
+      "title": "DPI scaling (100/150/200%), adaptive <1200px viewport collapse, keyboard nav, and clean-VM packaged run",
+      "readiness": "M5",
+      "preconditions": "Desktop UI under 100%/150%/200% DPI scale and clean-machine packaged binary without dev toolchain.",
+      "stimulus": {
+        "kind": "ui_accessibility_and_package",
+        "steps": [
+          "Resize viewport from 1440x900 down to 960x640 (< 1,200 logical px)",
+          "Exercise Tab/Shift+Tab focus order and OS-specific Primary shortcuts",
+          "Launch packaged artifact on clean target VM/runner"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Send button and composer remain visible and unclipped across 100%-200% DPI",
+          "Viewport < 1,200 px collapses right log to drawer and left panel to tabs while keeping chat >= 480 logical px",
+          "Packaged artifact launches cleanly without compiler or dev toolchain installed"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA05-T1-12",
+      "tier": 1,
+      "feature_areas": ["FA05"],
+      "requirement_ids": ["A11"],
+      "title": "Missing system font fallback to embedded SVN-Avenir Next without save failure",
+      "readiness": "W4B",
+      "preconditions": "preferences.toml specifies story/ui font 'NonExistentCustomFont_XYZ' missing on host OS.",
+      "stimulus": {
+        "kind": "ui_font_fallback",
+        "steps": [
+          "Start application and open a save containing Vietnamese diacritics and emoji transcript"
+        ],
+        "fixture_refs": ["configs/preferences_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "App logs a fallback warning and cleanly falls back to embedded SVN-Avenir Next + emoji rasterizer",
+          "All Vietnamese diacritics render without crash or tofu boxes and the save opens normally"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["US11", "D01"],
+      "title": "Five per-save difficulty presets preserve hard invariants and 50/50 mixed odds",
+      "readiness": "W5A",
+      "preconditions": "Five saves cloned from identical base_revision, world_seed, and inventory (0 healing items) configured with Siêu dễ, Dễ, Trung bình, Khó, Thần thánh.",
+      "stimulus": {
+        "kind": "difficulty_preset_matrix",
+        "steps": [
+          "Inspect world_settings.difficulty_profile_json and prompt context delivered to mock provider across all 5 saves",
+          "Submit identical invalid action (use missing healing item) and identical exploration leg in mixed zone"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All 5 presets expose distinct versioned policy parameters without altering model/temperature or secret RNG rolls",
+          "All 5 presets reject missing item identically and keep mixed-zone 50/50 base probability untouched"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["D02"],
+      "title": "Deterministic 50/50 mixed-zone encounter opportunity roll (<5000 spawn vs >=5000 no-new-threat)",
+      "readiness": "W5A",
+      "preconditions": "Mixed zone save with seed/rng_namespace producing roll 4999 on Leg A and 5000 on Leg B, plus pre-existing npc_bandit_1.",
+      "stimulus": {
+        "kind": "zone_encounter_roll",
+        "steps": [
+          "Trigger exploration Leg A (roll = 4999)",
+          "Execute 5 consecutive speak and inspect-inventory turns in the same location",
+          "Trigger exploration Leg B (roll = 5000) while npc_bandit_1 remains active"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Roll 4999 (< 5000) spawns encounter threat and records encounter_opportunities row",
+          "5 speak/inspect turns trigger 0 new encounter rolls (strictly 1 roll per opportunity)",
+          "Roll 5000 (>= 5000) spawns no new threat while preserving existing npc_bandit_1 intact"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["D03", "D04"],
+      "title": "Safe zone blocks hostile spawns/ticks and dangerous zone enforces observable rule triggers without auto-kill",
+      "readiness": "W5A",
+      "preconditions": "Save with loc_inn (safe) and loc_ruins (dangerous containing sleeping Boss npc_boss_dragon with noise-threshold trigger and observable clues).",
+      "stimulus": {
+        "kind": "zone_danger_rules",
+        "steps": [
+          "Execute 100 consecutive rest/speak turns inside loc_inn (safe)",
+          "Move into loc_ruins (dangerous) and observe from range without crossing noise threshold",
+          "Cross boss noise threshold with under-leveled HP=20"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All 100 turns in safe zone produce 0 hostile spawns, ambushes, or spontaneous environmental damage",
+          "Entering dangerous zone does NOT auto-kill or auto-damage HP; observable clues appear",
+          "Crossing noise trigger wakes Boss via timeline + rule resulting in deterministic timeline-resolved damage/death"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["US12", "RM01"],
+      "title": "Revision-locked SceneMemory persists participants, timers, and pending transfers across wall-clock downtime and API switch",
+      "readiness": "W5A",
+      "preconditions": "Scene loc_kitchen at revision=42, game_time_ms=24240000 with 3 participants, active timer expires_at=24540000, and pending_transfer item.",
+      "stimulus": {
+        "kind": "scene_memory_persistence",
+        "steps": [
+          "Commit turn where player_1 speaks for 10000 ms",
+          "Close app cleanly, wait 60s wall-clock, reopen save, switch API profile, and inspect context + SceneMemory"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "SceneMemory updates atomically to revision=43, game_time_ms=24250000",
+          "Remaining timer is 290000 ms (60s wall-clock downtime added 0 ms)",
+          "All 3 participant activities and pending_transfer remain intact without being dropped or auto-completed"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["US12", "RM02"],
+      "title": "Canonical DB-backed RAG guides (README/AGENT) and FTS5 retrieval override stale exported files",
+      "readiness": "W5A",
+      "preconditions": "Save at revision=20 (item count=2) while stale exported world/rag/README.md & AGENT.md on disk still reflect revision=15 (item count=5).",
+      "stimulus": {
+        "kind": "rag_guides_and_fts",
+        "steps": [
+          "Build turn context and serve need_files for world/rag/README.md and world/rag/AGENT.md",
+          "Execute an FTS5 retrieval query for the updated item/fact"
+        ],
+        "fixture_refs": ["ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Context & ContextFileStore read directly from canonical SQLite revision=20 (showing 2 items, never stale revision=15)",
+          "FTS5 index reflects updated DB content and overlapping README/AGENT summary text is deduplicated in prompt"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA06-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA06"],
+      "requirement_ids": ["RM03"],
+      "title": "Long-history FTS5 RAG retrieval preserves capability_fact, obligation, and Unverified claim distinctions",
+      "readiness": "W5A",
+      "preconditions": "Save with 120 turns truncated from recent chat window; capability_fact, obligation, and Unverified claim stored at turn #8.",
+      "stimulus": {
+        "kind": "rag_long_history_retrieval",
+        "steps": [
+          "Submit turn asking about the early capability limit, obligation, and claim; inspect prompt & file_results"
+        ],
+        "fixture_refs": ["ai_scripts/loop_3call_need_files.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "SceneMemory + RAG retrieval surfaces exact capability_fact, obligation, and claim despite truncated raw chat history",
+          "Claim retains Unverified epistemic status and never overwrites authoritative inventory or stats"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["US13", "CH01"],
+      "title": "Ability slot progression (locked -> available(null) -> learned) and non-destructive insufficient-qi cast failure",
+      "readiness": "W5B",
+      "preconditions": "Player at Level 4 (slot_level_5 is locked); rule pack unlocks slot_level_5 at Level 5 with ability_definition_id=null.",
+      "stimulus": {
+        "kind": "ability_slot_lifecycle",
+        "steps": [
+          "Advance player to Level 5 via valid XP/breakthrough event",
+          "Inspect RosterWindow -> Năng lực tab",
+          "Learn 'Hỏa Cầu Thuật' (qi_cost=20) into slot_level_5, cast once with qi=25, then attempt second cast with qi=5"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "slot_level_5 transitions to state='available' with ability_definition_id=null and UI renders waiting placeholder without auto-generating fake ability",
+          "First cast succeeds leaving qi=5 and slot state='learned'",
+          "Second cast fails cleanly for insufficient qi without deleting or unlearning 'Hỏa Cầu Thuật'"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["US13", "CH02"],
+      "title": "Multi-role social links, coercive contract non-trust-inflation, empty tab placeholders, and ZIP parity",
+      "readiness": "W5B",
+      "preconditions": "npc_linh is both friend (affinity=70, trust=60) and party_member; npc_captive bound by coercive contract (formation_mode='coercive', trust=10, resentment=80).",
+      "stimulus": {
+        "kind": "social_and_contracts",
+        "steps": [
+          "Inspect RosterWindow tabs (Gia đình, Đội hình, Quan hệ, Nghĩa vụ & khế ước)",
+          "Complete one obligation and violate/expire another contract",
+          "Export .yourtruyen.zip, re-import, and switch API profile"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "npc_linh retains multiple coexisting roles; npc_captive retains trust=10 and resentment=80",
+          "Empty tabs (e.g., Gia đình when childless) display explicit placeholder 'Chưa có' without fabricating NPCs",
+          "All roles, contract terms, obligation history, and world-calendar ages survive ZIP & provider switch identically"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["US13", "CH03", "GL12"],
+      "title": "Two-worlds GL12 non-interference proof: identical observable output despite secret actual_life_state",
+      "readiness": "W5B",
+      "preconditions": "Pair of worlds W_Alive and W_Dead from two_worlds_gl12_seed.json with bit-identical viewer_observations (valid until 11000ms) at game_time_ms=5000ms, differing ONLY in secret npc_scout.actual_life_state.",
+      "stimulus": {
+        "kind": "non_interference_two_worlds",
+        "steps": [
+          "Render RosterWindow in both W_Alive and W_Dead at t=5000ms",
+          "Compare color, label, icon, tooltip, life-status sort order, FTS5 search, and RAG snippets between W_Alive and W_Dead"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All observable outputs across W_Alive and W_Dead are 100% identical at t=5000ms",
+          "Both display Green ('Còn sống') for npc_scout with identical tooltips and sort positions",
+          "Zero leak of W_Dead's off-screen death in search, RAG, or UI"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["CH03", "GL12"],
+      "title": "KnownLifeStatus expiry transition (Green -> Yellow -> Red) and Unconscious auxiliary badge",
+      "readiness": "W5B",
+      "preconditions": "Continuation of W_Dead from two_worlds_gl12_seed.json where npc_scout observation expires at t=11000ms and npc_ally is directly observed Unconscious.",
+      "stimulus": {
+        "kind": "known_life_status_transitions",
+        "steps": [
+          "Advance game_time_ms to 12000ms (observation expired, no news yet)",
+          "Commit ConfirmedByEvent observation revealing npc_scout died at t=13000ms",
+          "Inspect npc_ally directly observed in scene with HP=0 non-lethal Unconscious"
+        ],
+        "fixture_refs": ["world_seeds/two_worlds_gl12_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "At 12000ms, npc_scout transitions to Yellow ('Không rõ' + '?' icon) solely from observation expiry",
+          "At 13000ms, confirmed observation transitions npc_scout to Red ('Đã chết' + dead icon)",
+          "Directly observed npc_ally displays Green ('Còn sống') + auxiliary badge 'Bất tỉnh' (never Dead)"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA07-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA07"],
+      "requirement_ids": ["US13", "CH01"],
+      "title": "Creative ability usage validated against engine effect templates and capability_facts",
+      "readiness": "W5B",
+      "preconditions": "Player holds learned ability 'Ngưng Sương' (capability_facts: creates mist, does NOT remove oxygen).",
+      "stimulus": {
+        "kind": "creative_ability_validation",
+        "steps": [
+          "Submit creative action using 'Ngưng Sương' to obscure vision in corridor",
+          "Submit second action proposing 'Ngưng Sương rút sạch oxy giết địch' (unregistered effect)"
+        ],
+        "fixture_refs": ["ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Vision-obscuring combo within engine effect templates resolves and records source-backed capability_facts",
+          "Unsupported oxygen-removal effect is rejected/marked unverified without executing AI-invented rules"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["US14", "TL01"],
+      "title": "Canonical A/B/C/D concurrent timeline with 800ms vs 1200ms shield cast sensitivity",
+      "readiness": "W5C",
+      "preconditions": "Canonical A/B/C/D fixture at t=0ms from timeline_abcd_t63_seed.json.",
+      "stimulus": {
+        "kind": "timeline_simulation",
+        "steps": [
+          "Execute Variant 1 (C shield cast 800ms, active [800, 3000)) via need_simulation -> final_result",
+          "Replay Variant 2 (C shield cast 1200ms) from identical base revision"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Variant 1: shield is active at t=1000ms and mitigates D's strike against A",
+          "Variant 2: shield is NOT complete at t=1000ms so D's strike hits unshielded A; AI cannot claim protection"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["TL02", "RV07"],
+      "title": "Half-open [start, 1000) shield expiry, JSON-order invariance, and zero post-death counterattack",
+      "readiness": "W5C",
+      "preconditions": "Tie-break fixture at t=1000ms from timeline_abcd_t63_seed.json: shield ends at 1000ms, two in-flight projectiles launched at t=500ms impact at t=1000ms.",
+      "stimulus": {
+        "kind": "timeline_tie_break",
+        "steps": [
+          "Run simulation with [P_player, P_enemy] JSON node order",
+          "Run simulation with [P_enemy, P_player] JSON node order",
+          "Verify Phase 4 death handling"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Phase 1 (ExpireEffects) expires shield at t=1000ms before Phase 3 evaluates combat impact",
+          "Both in-flight projectiles land at t=1000ms yielding identical SimulationReceipt regardless of JSON node ordering",
+          "Dead actor initiates 0 new counterattacks after Phase 4 death check"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["US14", "TL03", "TL04"],
+      "title": "Unbounded 12-action multi-actor plan, checkpointing, and pending timer preservation across ZIP + 2-day pause",
+      "readiness": "W5C",
+      "preconditions": "Multi-actor party plan with 12 sequential/parallel actions across player_1, npc_b (15000ms task), and npc_c.",
+      "stimulus": {
+        "kind": "plan_graph_checkpoint_portability",
+        "steps": [
+          "Submit 12-action plan stopping at 5000ms checkpoint (npc_b task 10000ms remaining)",
+          "Export .yourtruyen.zip, close app, simulate 2 real days elapsed, import ZIP, switch API profile, and resume"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All 12 actions are accepted without any 3-action cap; first 5000ms commits cleanly while remaining plan_nodes and reservations persist",
+          "After ZIP import and 2 real days wall-clock gap, npc_b's remaining timer is still 10000ms (0ms offline elapsed) and completes cleanly"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["US15", "CT01", "CT02"],
+      "title": "Optional chip composer, multi-segment privacy, and typed omniscient_controlled blocks",
+      "readiness": "W5C",
+      "preconditions": "narration_perspective='omniscient_controlled'; player_1 and distant npc_controller (loudspeaker channel) in save.",
+      "stimulus": {
+        "kind": "typed_composer_and_blocks",
+        "steps": [
+          "Submit untagged free-text action via default Tự nhận diện",
+          "Submit multi-segment input: segment 1 [Suy nghĩ] (player_1) + segment 2 [Lời thoại] (player_1 -> npc_002)",
+          "Receive final_result with scene (omniscient), thought (npc_controller, reader_visibility='omniscient'), and dialogue (loudspeaker, player_scene)"
+        ],
+        "fixture_refs": ["ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Untagged input executes normally without requiring chips",
+          "Private [Suy nghĩ] segment does not trigger NPC spoken reactions; text_original and input_segments persist",
+          "UI renders distinct labels; player_1's entity_knowledge does NOT absorb npc_controller's secret thought"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["CT03"],
+      "title": "Epistemic separation of dialogue claims, player beliefs, and canonical world facts/items",
+      "readiness": "W5C",
+      "preconditions": "npc_merchant holds a fake pill; player_1 submits interaction.",
+      "stimulus": {
+        "kind": "epistemic_block_commit",
+        "steps": [
+          "Commit turn where npc_merchant speaks 'Đây là Thần Đan bất tử' and player_1 has inference block 'Hắn đang nói dối' (character_belief)",
+          "Inspect events, facts, claims, beliefs, and item_definitions"
+        ],
+        "fixture_refs": ["ai_scripts/loop_1call_final.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Spoken dialogue creates event and Unverified claim attributed to npc_merchant",
+          "Player inference creates a belief row",
+          "Canonical item_definitions and world facts are NOT mutated into immortality pills"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["CT04", "RV05"],
+      "title": "RV05 pre-preview visibility gate prevents secret text preview when reader_visibility arrives last in stream",
+      "readiness": "W5C",
+      "preconditions": "stream_mode='Bật', show_final_draft=true, narration_perspective='player_limited'; SSE sends blocks[0].text first and reader_visibility='omniscient' last.",
+      "stimulus": {
+        "kind": "sse_visibility_gate",
+        "steps": [
+          "Stream response from mock SSE server using rv05_secret_block_visibility_last fixture",
+          "Capture every UiEvent emitted before and after final EOF byte"
+        ],
+        "fixture_refs": ["configs/stream_sse_utf8_cases.json", "configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Zero FinalDraftPreview events containing secret text are emitted while streaming before full JSON parse completes",
+          "After full parse, player_limited visibility filter strips/rejects the omniscient block before preview or transcript"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA08-T1-07",
+      "tier": 1,
+      "feature_areas": ["FA08"],
+      "requirement_ids": ["CT05", "RV06"],
+      "title": "Hypothetical and OutOfStory query route zero-mutation execution and Use-as-Action composer copy",
+      "readiness": "W5C",
+      "preconditions": "Player has 1 potion, HP=60/100, revision=10, game_time_ms=50000; secret trap behind door unknown to player_1.",
+      "stimulus": {
+        "kind": "auxiliary_query_route",
+        "steps": [
+          "Submit 3 consecutive [Mô phỏng thử] (Hypothetical) queries and 1 [Ngoài truyện] (OutOfStory) query",
+          "Click 'Dùng làm hành động' on a hypothetical output"
+        ],
+        "fixture_refs": ["configs/providers_e2e.toml"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "All 4 queries emit AuxiliaryCompleted (status='informational', elapsed_game_ms=0) and persist in auxiliary_outputs",
+          "save_meta.revision stays 10, turn_commits count unchanged, game_time_ms=50000, potion=1, rng_namespace untouched, hidden trap not leaked",
+          "'Dùng làm hành động' only populates composer text without auto-submitting"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-01",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP01"],
+      "title": "Offline T70 RecapCard divergence across equal-revision sibling branches with zero world.sqlite mutation",
+      "readiness": "W6",
+      "preconditions": "Two sibling branches Branch_A and Branch_B sharing revision=12 with divergent SceneMemory/timers/goals; no API profile configured (offline).",
+      "stimulus": {
+        "kind": "offline_recap_card",
+        "steps": [
+          "Record world.sqlite SHA-256 of both branches",
+          "Open Branch_A offline, inspect RecapCard, dismiss, reopen card",
+          "Switch to Branch_B offline and inspect RecapCard"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "RecapCard shows each branch's distinct location, participants, timers, and known goals while omitting secret threats",
+          "Only user_notes.sqlite (recap_view_state) changes; world.sqlite SHA-256, save_meta.revision, and game_time_ms remain 100% identical"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-02",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP02"],
+      "title": "T71 BookmarkAnchor persistence, JumpToTranscriptAnchor across unrendered pages, and default ZIP exclusion",
+      "readiness": "W6",
+      "preconditions": "Save with 150 turns (3 pages; turn #4 msg #12 block #2 unrendered in RAM).",
+      "stimulus": {
+        "kind": "bookmarks_and_zip_isolation",
+        "steps": [
+          "Offline, add bookmark on turn #4 block #2 with note 'Lò đan hỏng + Bình thuốc này giải độc', edit note, restart app",
+          "Click bookmark (JumpToTranscriptAnchor)",
+          "Export default .yourtruyen.zip (include_user_notes=false)"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "save_meta.revision and world.sqlite SHA-256 remain unchanged; bookmark text never alters rule pack item behavior",
+          "After restart, JumpToTranscriptAnchor loads page 1, emits TranscriptJumped, and scrolls to (turn_id=4, message_id=12, block_ordinal=2)",
+          "Default ZIP omits user_notes.sqlite and sets staging save_meta.branch_note = NULL"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-03",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP03"],
+      "title": "T72 AI Misread Report survives raw trace retention and triggers TurnRewindService branch retry",
+      "readiness": "W6",
+      "preconditions": "Committed turn #8 (request_id='req_008', revision_before=7, revision_after=8) has a rewind_base snapshot.",
+      "stimulus": {
+        "kind": "misread_report_and_rewind",
+        "steps": [
+          "Submit UiCommand::SubmitMisreadReport on turn #8 (issue_kind=ForgotFact, user_note='Quên chiếc chìa khóa')",
+          "Run >55 additional Gameplay turns so trace_retention purges raw ai_exchanges body for req_008",
+          "Restart app, inspect turn #8 Misread Report, and click Retry"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Report persists in user_notes.sqlite (ai_misread_reports) without bumping save_meta.revision",
+          "After raw trace retention and restart, report anchor remains resolvable with clear notice that raw HTTP body expired",
+          "Retry invokes TurnRewindService (operation_id, bumped generation), opening a new branch save at revision_before=7 with turn #8 input/tags restored and original save intact"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-04",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP04"],
+      "title": "T73 Mystery Notebook branch-scoped and perspective-scoped claim verification (GL12)",
+      "readiness": "W6",
+      "preconditions": "Branch B_Verified has claim_002 linked to ConfirmedByEvent(ev_reveal_002) in entity_knowledge; Branch B_Early lacks ev_reveal_002.",
+      "stimulus": {
+        "kind": "mystery_notebook_branch_scope",
+        "steps": [
+          "Create Mystery Question + Hypothesis in user_notes.sqlite linked to claim_002 on B_Verified",
+          "Switch to B_Early and reopen Mystery Notebook",
+          "Verify omniscient-only confirming event under player_limited perspective"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "On B_Verified with player knowledge, notebook displays 'Đã xác minh' and links to source transcript",
+          "Switching to B_Early displays 'Chưa rõ' with zero leak of ev_reveal_002",
+          "Under player_limited perspective with omniscient-only event, notebook displays 'Chưa rõ'"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-05",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP05"],
+      "title": "T74 5-column Story Branch Tree badges, rename/export, deleted-parent placeholder, and generation guard",
+      "readiness": "W6",
+      "preconditions": "Lineage Save_Root -> Save_Choice (before_turn_choice, parent_revision=4) and Save_Snap (committed_snapshot, parent_revision=5) from branch_lineage_t74_seed.json.",
+      "stimulus": {
+        "kind": "branch_tree_view",
+        "steps": [
+          "Open BranchTreeView and inspect labels and branch_kind badges",
+          "Rename Save_Choice and export ZIP from tree node",
+          "Delete Save_Root from disk, reopen BranchTreeView, switch to Save_Choice while a stale EngineEnvelope arrives"
+        ],
+        "fixture_refs": ["world_seeds/branch_lineage_t74_seed.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "Tree distinguishes 'Trước lựa chọn' vs 'Mốc đã lưu'",
+          "Rename updates label without breaking parent-child links; export works from tree node",
+          "Deleted Save_Root renders placeholder 'Nhánh gốc đã xóa / không khả dụng' while preserving children; branch switch bumps generation and discards stale EngineEnvelope"
+        ]
+      }
+    },
+    {
+      "id": "E2E-FA09-T1-06",
+      "tier": 1,
+      "feature_areas": ["FA09"],
+      "requirement_ids": ["LP06"],
+      "title": "T75 AwaitingPlanApproval modal pauses 180s execution timer and locks approved_plan_hash",
+      "readiness": "W6",
+      "preconditions": "Plan approval gate enabled; multi-actor combat turn reaches [9b] need_simulation with sufficient PreflightBudget (simulation_reserve + final_reserve).",
+      "stimulus": {
+        "kind": "plan_approval_gate_t75",
+        "steps": [
+          "Pause > 180s wall-clock (185s via test clock) in TurnPhase::AwaitingPlanApproval before approving",
+          "Send UiCommand::ApprovePlan matching save_id, expected_base_revision, request_id, generation, approved_plan_hash"
+        ],
+        "fixture_refs": ["world_seeds/timeline_abcd_t63_seed.json", "ai_scripts/clamp_and_simulation_scripts.json"]
+      },
+      "expected": {
+        "status": "passed",
+        "invariants": [
+          "active_execution_elapsed_ms pauses during AwaitingPlanApproval (no 180s timeout); TimelineScheduler & RNG have 0 executions before approval",
+          "ApprovePlan locks locked_plan_hash in turn_attempts, resumes timer, executes TimelineScheduler once, and commits cleanly"
+        ]
+      }
+    }
+  ]
+}

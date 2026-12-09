@@ -1,0 +1,88 @@
+{
+  "schema": "update_manifest_e2e_v1",
+  "current_app_version": "0.1.0",
+  "current_save_schema": 1,
+  "cases": {
+    "up01_newer_available": {
+      "requirement_ids": ["UP01", "US19"],
+      "manifest": {
+        "latest_version": "v0.2.0",
+        "published_at_utc": "2026-12-01T00:00:00Z",
+        "release_notes": "- Bổ sung cảnh giới Trúc Cơ\n- Cải thiện tốc độ tìm kiếm lịch sử",
+        "release_url": "https://github.com/ntstudio/your_truyen/releases/tag/v0.2.0",
+        "min_compatible_save_schema": 1
+      },
+      "expected": {
+        "has_update": true,
+        "parsed_version": "0.2.0",
+        "notify_only": true,
+        "downloads_binary": false,
+        "blocks_active_turn": false
+      }
+    },
+    "up02_skip_version_auto_vs_manual": {
+      "requirement_ids": ["UP02", "US19"],
+      "skipped_update_version": "0.2.0",
+      "manifest": {
+        "latest_version": "0.2.0",
+        "published_at_utc": "2026-12-01T00:00:00Z",
+        "release_notes": "- Fix bug hiển thị IME",
+        "release_url": "https://example.com/releases/v0.2.0",
+        "min_compatible_save_schema": 1
+      },
+      "expected": {
+        "auto_check_suppressed": true,
+        "manual_check_shows_dialog": true
+      }
+    },
+    "up03_same_version_and_disabled_startup": {
+      "requirement_ids": ["UP03", "US19"],
+      "check_updates_on_startup": false,
+      "manifest": {
+        "latest_version": "0.1.0",
+        "published_at_utc": "2026-11-18T00:00:00Z",
+        "release_notes": "Bản hiện tại",
+        "release_url": "https://github.com/ntstudio/your_truyen/releases/tag/v0.1.0",
+        "min_compatible_save_schema": 1
+      },
+      "expected": {
+        "startup_outbound_requests": 0,
+        "has_update": false
+      }
+    },
+    "up04_invalid_http_url_and_oversized_or_malformed": {
+      "requirement_ids": ["UP04"],
+      "variants": [
+        {
+          "name": "insecure_http_release_url",
+          "manifest": {
+            "latest_version": "0.3.0",
+            "published_at_utc": "2026-12-05T00:00:00Z",
+            "release_notes": "Insecure URL",
+            "release_url": "http://example.com/releases/v0.3.0",
+            "min_compatible_save_schema": 1
+          },
+          "expected_error": "InsecureReleaseUrl"
+        },
+        {
+          "name": "malformed_json",
+          "raw_body": "{ \"latest_version\": \"0.3.0\", ",
+          "expected_error": "MalformedManifestJson"
+        },
+        {
+          "name": "oversized_manifest_over_256kib",
+          "max_manifest_bytes": 262144,
+          "simulated_body_bytes": 262145,
+          "expected_error": "ManifestTooLarge"
+        },
+        {
+          "name": "timeout_over_8s",
+          "timeout_seconds": 8,
+          "simulated_delay_ms": 9000,
+          "expected_auto_behavior": "SilentNonBlockingIgnore",
+          "expected_manual_behavior": "ConciseError"
+        }
+      ]
+    }
+  }
+}

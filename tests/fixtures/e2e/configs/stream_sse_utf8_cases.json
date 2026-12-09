@@ -1,0 +1,78 @@
+{
+  "schema": "stream_sse_utf8_cases_v1",
+  "cases": {
+    "utf8_multibyte_and_emoji_split": {
+      "requirement_ids": ["ST01", "ST03", "ST04"],
+      "description": "Chuỗi tiếng Việt đa byte + emoji 'Đường tu tiên — ⚔️ 🔥' bị cắt đôi codepoint qua các chunk TCP/SSE",
+      "expected_text": "Đường tu tiên — ⚔️ 🔥",
+      "raw_chunks_hex": [
+        "c490c6b0e1bb9d6e67207475207469",
+        "c3aa6e20e2809420e29a",
+        "94efb88f20f09f94",
+        "a5"
+      ],
+      "sse_events": [
+        "data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"protocol_version\\\":2,\\\"type\\\":\\\"final_result\\\",\\\"request_id\\\":\\\"req_st_01\\\",\\\"loop_flag\\\":\\\"loop_1\\\",\\\"blocks\\\":[{\\\"kind\\\":\\\"scene\\\",\\\"text\\\":\\\"Đường tu ti\"}}]}\n\n",
+        "data: {\"choices\":[{\"delta\":{\"content\":\"ên — ⚔️ 🔥\\\",\\\"reader_visibility\\\":\\\"player_scene\\\",\\\"epistemic_status\\\":\\\"fact\\\"}],\\\"action_result\\\":{\\\"status\\\":\\\"success\\\",\\\"summary\\\":\\\"ok\\\"},\\\"plan\\\":{\\\"nodes\\\":[],\\\"goal\\\":\\\"ok\\\"},\\\"proposed_outcomes\\\":{\\\"elapsed_game_ms\\\":0,\\\"nodes\\\":[]},\\\"state_updates\\\":[],\\\"entities\\\":[],\\\"scene_updates\\\":{},\\\"memory_updates\\\":{\\\"facts\\\":[],\\\"claims\\\":[],\\\"beliefs\\\":[]},\\\"cited_files\\\":[],\\\"simulation_receipt_id\\\":null,\\\"suggested_actions\\\":[]}\"}}]}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "expected_behavior": {
+        "preview_before_full_json": false,
+        "preview_after_full_json_valid": true,
+        "utf8_corrupted": false
+      }
+    },
+    "multi_tool_call_delta_assembly": {
+      "requirement_ids": ["A04", "ST01", "ST03"],
+      "description": "Gom tham số 2 tool_calls song song theo index/id trước khi thực thi need_files",
+      "sse_events": [
+        "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_id_A\",\"type\":\"function\",\"function\":{\"name\":\"need_files\",\"arguments\":\"{\\\"files\\\":[\\\"file_\"}}]}}]}\n\n",
+        "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"001\\\"]}\"}},{\"index\":1,\"id\":\"call_id_B\",\"type\":\"function\",\"function\":{\"name\":\"need_files\",\"arguments\":\"{\\\"files\\\":[\\\"file_005\\\"]}\"}}]}}]}\n\n",
+        "data: {\"choices\":[{\"finish_reason\":\"tool_calls\",\"delta\":{}}]}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "expected_tool_calls": [
+        { "id": "call_id_A", "name": "need_files", "arguments": "{\"files\":[\"file_001\"]}" },
+        { "id": "call_id_B", "name": "need_files", "arguments": "{\"files\":[\"file_005\"]}" }
+      ]
+    },
+    "rv05_secret_block_visibility_last": {
+      "requirement_ids": ["RV05", "CT04", "ST03"],
+      "description": "Khối văn bản bí mật xuất hiện trước, reader_visibility='omniscient' xuất hiện ở cuối JSON",
+      "narration_perspective": "player_limited",
+      "sse_events": [
+        "data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"protocol_version\\\":2,\\\"type\\\":\\\"final_result\\\",\\\"request_id\\\":\\\"req_rv05\\\",\\\"loop_flag\\\":\\\"loop_1\\\",\\\"blocks\\\":[{\\\"kind\\\":\\\"thought\\\",\\\"text\\\":\\\"Bí mật: Độc đã bỏ vào giếng\\\",\"}}]}\n\n",
+        "data: {\"choices\":[{\"delta\":{\"content\":\"\\\"epistemic_status\\\":\\\"fact\\\",\\\"reader_visibility\\\":\\\"omniscient\\\"}],\\\"action_result\\\":{\\\"status\\\":\\\"success\\\",\\\"summary\\\":\\\"x\\\"},\\\"plan\\\":{\\\"nodes\\\":[],\\\"goal\\\":\\\"x\\\"},\\\"proposed_outcomes\\\":{\\\"elapsed_game_ms\\\":0,\\\"nodes\\\":[]},\\\"state_updates\\\":[],\\\"entities\\\":[],\\\"scene_updates\\\":{},\\\"memory_updates\\\":{\\\"facts\\\":[],\\\"claims\\\":[],\\\"beliefs\\\":[]},\\\"cited_files\\\":[],\\\"simulation_receipt_id\\\":null,\\\"suggested_actions\\\":[]}\"}}]}\n\n",
+        "data: [DONE]\n\n"
+      ],
+      "expected_behavior": {
+        "preview_emitted_with_secret": false,
+        "rejected_or_filtered_before_preview": true
+      }
+    },
+    "eof_truncation_without_done": {
+      "requirement_ids": ["ST02", "ST04", "JN04"],
+      "sse_events": [
+        "data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"protocol_version\\\":2,\\\"type\\\":\\\"final_result\\\",\\\"blocks\\\":[{\\\"kind\\\":\\\"scene\\\",\\\"text\\\":\\\"Đang kể dở\"}}]}\n\n"
+      ],
+      "expected_events": ["DraftDiscarded"],
+      "expected_commit": false
+    },
+    "stream_body_cap_1mib": {
+      "requirement_ids": ["ST02"],
+      "body_cap_bytes": 1048576,
+      "simulated_bytes": 1048577,
+      "expected_error": "ResponseBodyTooLarge",
+      "expected_events": ["DraftDiscarded"],
+      "expected_commit": false
+    },
+    "stream_explicit_on_unsupported_400": {
+      "requirement_ids": ["ST04"],
+      "stream_mode": "on",
+      "http_status": 400,
+      "http_body": "{\"error\":{\"message\":\"streaming unsupported for this model\",\"type\":\"invalid_request_error\"}}",
+      "expected_http_calls": 1,
+      "expected_silent_non_stream_retry": false
+    }
+  }
+}

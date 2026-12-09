@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "project": "Your Truyện - NT Studio Text Game",
+  "feature_areas": [
+    {
+      "id": "FA01",
+      "name": "World Creation & Bootstrap",
+      "milestones": ["M2"]
+    },
+    {
+      "id": "FA02",
+      "name": "Turn Pipeline, Policy & Agent Loop",
+      "milestones": ["M1", "M2", "M3", "W5C"]
+    },
+    {
+      "id": "FA03",
+      "name": "Core Gameplay Rules",
+      "milestones": ["M3", "W5C"]
+    },
+    {
+      "id": "FA04",
+      "name": "Save Persistence, Recovery, Retention, Snapshot/Backup, ZIP Archive & Rewind/Branching",
+      "milestones": ["M1", "M4", "W4B"]
+    },
+    {
+      "id": "FA05",
+      "name": "Editor, Transcript Search, Character Profile, API/Streaming, Desktop UI/Fonts/Help & Portability",
+      "milestones": ["W4B", "M5"]
+    },
+    {
+      "id": "FA06",
+      "name": "Difficulty Presets, Zone Protection, 50/50 Encounters, SceneMemory & Perspective RAG",
+      "milestones": ["W5A"]
+    },
+    {
+      "id": "FA07",
+      "name": "Abilities, Family/Party/Contracts & Non-Interfering Knowledge",
+      "milestones": ["W5B"]
+    },
+    {
+      "id": "FA08",
+      "name": "Multi-Actor PlanGraph, TimelineScheduler, Typed Chat & Simulation Query",
+      "milestones": ["W5C"]
+    },
+    {
+      "id": "FA09",
+      "name": "Long-Play Utilities (T70-T74) & Plan Approval Gate (T75)",
+      "milestones": ["W6"]
+    }
+  ],
+  "suite_files": [
+    "cases/tier1_fa01_04.json",
+    "cases/tier1_fa05_09.json",
+    "cases/tier2_fa01_04.json",
+    "cases/tier2_fa05_09.json",
+    "cases/tier3_pairwise.json",
+    "cases/tier4_journeys.json"
+  ],
+  "required_requirement_ids": [
+    "US01", "US02", "US03", "US04", "US05", "US06", "US07", "US08", "US09", "US10",
+    "US11", "US12", "US13", "US14", "US15", "US16", "US17", "US18", "US19",
+    "T16", "T17", "T18",
+    "RV01", "RV02", "RV03", "RV04", "RV05", "RV06", "RV07", "RV08", "RV09", "RV10", "RV11", "RV12",
+    "GL01", "GL02", "GL03", "GL04", "GL05", "GL06", "GL07", "GL08", "GL09", "GL10", "GL11", "GL12",
+    "CP01", "CP02", "CP03", "CP04", "CP05", "CP06", "CP07", "CP08",
+    "LP01", "LP02", "LP03", "LP04", "LP05", "LP06",
+    "TR01", "TR02",
+    "RW01", "RW02",
+    "UP01", "UP02", "UP03", "UP04",
+    "JN01", "JN02", "JN03", "JN04",
+    "G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09", "G10",
+    "A01", "A02", "A03", "A04", "A05", "A06", "A07", "A08", "A09", "A10", "A11", "A12",
+    "P01", "P02", "P03", "P04",
+    "S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10",
+    "U01", "U02", "U03", "U04", "U05",
+    "F01", "F02", "F03", "F04",
+    "E01", "E02", "E03",
+    "C01", "C02",
+    "M01", "M02",
+    "ST01", "ST02", "ST03", "ST04",
+    "D01", "D02", "D03", "D04",
+    "RM01", "RM02", "RM03",
+    "CH01", "CH02", "CH03",
+    "TL01", "TL02", "TL03", "TL04",
+    "CT01", "CT02", "CT03", "CT04", "CT05",
+    "LOOP01", "LOOP02", "LOOP03", "LOOP04", "LOOP05", "LOOP06", "LOOP07", "LOOP08",
+    "LOOP09", "LOOP10", "LOOP11", "LOOP12", "LOOP13", "LOOP14", "LOOP15"
+  ],
+  "thresholds": {
+    "min_tier1_per_feature_area": 5,
+    "min_tier2_per_feature_area": 5,
+    "min_tier3_total": 9,
+    "min_tier4_total": 5
+  }
+}

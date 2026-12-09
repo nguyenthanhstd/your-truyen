@@ -1,0 +1,54 @@
+# preferences_e2e.toml — Machine-local display, UI, streaming & update preferences (never bundled into .yourtruyen.zip)
+
+[appearance]
+theme = "system" # system | light | dark
+layout_preset = "desktop_3col" # desktop_3col | reading | focus | progress_watch
+left_column_ratio = 0.25
+center_column_ratio = 0.50
+right_column_ratio = 0.25
+left_split_ratio = 0.50
+high_contrast_follow_os = true
+
+[fonts]
+story_font_family = "SVN-Avenir Next"
+input_font_family = "SVN-Avenir Next"
+ui_font_family = "SVN-Avenir Next"
+log_font_family = "monospace"
+story_font_size_pt = 15.0
+ui_font_size_pt = 13.0
+log_font_size_pt = 12.0
+story_line_spacing = 1.45
+story_zoom_factor = 1.0
+fallback_missing_system_font = "SVN-Avenir Next"
+
+[composer]
+enter_submits = false # Enter inserts newline; Primary+Enter submits when !ime_composing
+keep_unsent_draft_per_save = true
+max_input_chars = 8000
+max_input_bytes = 32768
+
+[streaming]
+stream_mode = "auto" # auto | on | off
+show_final_draft = true
+ui_coalesce_ms = 50
+max_response_body_bytes = 1048576
+
+[transcript_and_log]
+messages_per_page = 50
+log_ring_buffer_lines = 1000
+log_detail_level = "detailed" # basic | detailed
+auto_scroll = true
+
+[storage_and_retention]
+include_raw_ai_trace_in_zip = false
+include_user_notes_in_zip = false
+trace_retention_gameplay_turns = 50
+trace_retention_aux_exchanges = 100
+trace_retention_aux_max_bytes = 33554432
+
+[updates]
+check_updates_on_startup = true
+skipped_update_version = ""
+update_manifest_url = "https://127.0.0.1:0/update_manifest.json"
+request_timeout_seconds = 8
+max_manifest_bytes = 262144

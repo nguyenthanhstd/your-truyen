@@ -1,0 +1,164 @@
+{
+  "scenario_id": "E2E-T4-01",
+  "title": "Thanh Vân Giới — 10+1 Golden Path Seed",
+  "bootstrap_draft": {
+    "world_name": "Thanh Vân Giới",
+    "lore_summary": "Tông môn tu tiên Thanh Vân Giới giữa dãy núi mây phủ, nơi đệ tử ngoại môn bắt đầu hành trình tìm thảo dược và đối đầu sơn tặc.",
+    "rule_pack": "tu_tien_co_ban_v1",
+    "difficulty_preset": "trung_binh",
+    "world_seed": 20261119001,
+    "rng_namespace": "thanh_van_gioi_ns_01",
+    "player": {
+      "entity_id": "player_1",
+      "name": "Trần Mộ",
+      "age": 18,
+      "start_location_id": "loc_sect_gate",
+      "initial_hp": 90,
+      "initial_max_hp": 100,
+      "initial_qi": 40,
+      "initial_max_qi": 50,
+      "initial_currency": 100
+    }
+  },
+  "save_meta": {
+    "save_id": "save_gp_thanh_van_01",
+    "schema_version": 1,
+    "revision": 1,
+    "turn_counter": 0,
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "lineage_root_id": "save_gp_thanh_van_01",
+    "parent_save_id": null,
+    "parent_revision": null,
+    "parent_turn_id": null,
+    "branch_kind": "root",
+    "branch_note": "Hạt giống Golden Path 10+1 lượt (E2E-T4-01)"
+  },
+  "world_settings": [
+    { "setting_key": "world_name", "setting_value": "Thanh Vân Giới" },
+    { "setting_key": "rule_pack", "setting_value": "tu_tien_co_ban_v1" },
+    { "setting_key": "difficulty_preset", "setting_value": "trung_binh" },
+    { "setting_key": "game_time_ms", "setting_value": "0" },
+    { "setting_key": "world_seed", "setting_value": "20261119001" },
+    { "setting_key": "rng_namespace", "setting_value": "thanh_van_gioi_ns_01" },
+    { "setting_key": "rng_algorithm_version", "setting_value": "1" },
+    { "setting_key": "narration_perspective", "setting_value": "player_limited" }
+  ],
+  "entities": [
+    { "entity_id": "player_1", "kind": "character", "name": "Trần Mộ", "description": "Đệ tử ngoại môn mới nhập tông", "is_active": 1 },
+    { "entity_id": "npc_guard", "kind": "character", "name": "Thủ Môn Đệ Tử", "description": "Đệ tử canh cổng Sơn Môn", "is_active": 1 },
+    { "entity_id": "npc_elder", "kind": "character", "name": "Trưởng Lão Thanh Vân", "description": "Trưởng lão quản lý dược viên", "is_active": 1 },
+    { "entity_id": "npc_merchant", "kind": "character", "name": "Thương Nhân Hành Cước", "description": "Người bán đan dược tại Chợ Tông Môn", "is_active": 1 },
+    { "entity_id": "npc_bandit", "kind": "character", "name": "Sơn Tặc Lục Lâm", "description": "Tên cướp ẩn nấp tại Thảo Dược Cốc", "is_active": 1 },
+    { "entity_id": "loc_sect_gate", "kind": "location", "name": "Sơn Môn", "description": "Cổng chính Thanh Vân Giới", "is_active": 1 },
+    { "entity_id": "loc_herb_valley", "kind": "location", "name": "Thảo Dược Cốc", "description": "Thung lũng hái thuốc", "is_active": 1 },
+    { "entity_id": "loc_market", "kind": "location", "name": "Chợ Tông Môn", "description": "Phố chợ trao đổi linh thạch", "is_active": 1 },
+    { "entity_id": "loc_cultivation_shrine", "kind": "location", "name": "Đàn Tu Luyện", "description": "Linh đàn tĩnh tọa tu hành", "is_active": 1 }
+  ],
+  "locations": [
+    { "location_id": "loc_sect_gate", "name": "Sơn Môn", "description": "Khu vực an toàn tại cổng tông môn", "danger_level": 0, "danger_class": "safe" },
+    { "location_id": "loc_herb_valley", "name": "Thảo Dược Cốc", "description": "Thung lũng có xác suất gặp sơn tặc", "danger_level": 2, "danger_class": "mixed" },
+    { "location_id": "loc_market", "name": "Chợ Tông Môn", "description": "Nơi giao dịch đan dược", "danger_level": 0, "danger_class": "safe" },
+    { "location_id": "loc_cultivation_shrine", "name": "Đàn Tu Luyện", "description": "Khu vực linh khí tụ hội", "danger_level": 0, "danger_class": "safe" }
+  ],
+  "location_edges": [
+    { "from_location_id": "loc_sect_gate", "to_location_id": "loc_herb_valley", "travel_time_ms": 4000, "is_bidirectional": 1, "description": "Đường mòn vào Thảo Dược Cốc" },
+    { "from_location_id": "loc_herb_valley", "to_location_id": "loc_sect_gate", "travel_time_ms": 4000, "is_bidirectional": 1, "description": "Đường quay về Sơn Môn" },
+    { "from_location_id": "loc_sect_gate", "to_location_id": "loc_market", "travel_time_ms": 2000, "is_bidirectional": 1, "description": "Đường sang Chợ Tông Môn" },
+    { "from_location_id": "loc_market", "to_location_id": "loc_sect_gate", "travel_time_ms": 2000, "is_bidirectional": 1, "description": "Đường về Sơn Môn" },
+    { "from_location_id": "loc_sect_gate", "to_location_id": "loc_cultivation_shrine", "travel_time_ms": 3000, "is_bidirectional": 1, "description": "Đường lên Đàn Tu Luyện" },
+    { "from_location_id": "loc_cultivation_shrine", "to_location_id": "loc_sect_gate", "travel_time_ms": 3000, "is_bidirectional": 1, "description": "Đường xuống Sơn Môn" }
+  ],
+  "characters": [
+    { "character_id": "player_1", "role": "player", "location_id": "loc_sect_gate", "actual_life_state": "alive", "known_life_status": "alive" },
+    { "character_id": "npc_guard", "role": "npc", "location_id": "loc_sect_gate", "actual_life_state": "alive", "known_life_status": "alive" },
+    { "character_id": "npc_elder", "role": "npc", "location_id": "loc_sect_gate", "actual_life_state": "alive", "known_life_status": "alive" },
+    { "character_id": "npc_merchant", "role": "npc", "location_id": "loc_market", "actual_life_state": "alive", "known_life_status": "alive" },
+    { "character_id": "npc_bandit", "role": "npc", "location_id": "loc_herb_valley", "actual_life_state": "alive", "known_life_status": "alive" }
+  ],
+  "character_stats": [
+    { "character_id": "player_1", "hp": 90, "max_hp": 100, "qi": 40, "max_qi": 50, "stamina": 80, "max_stamina": 100, "physical_atk": 14, "spiritual_atk": 12, "physical_def": 8, "spiritual_def": 6, "speed": 12 },
+    { "character_id": "npc_guard", "hp": 120, "max_hp": 120, "qi": 60, "max_qi": 60, "stamina": 100, "max_stamina": 100, "physical_atk": 15, "spiritual_atk": 12, "physical_def": 12, "spiritual_def": 10, "speed": 10 },
+    { "character_id": "npc_elder", "hp": 200, "max_hp": 200, "qi": 200, "max_qi": 200, "stamina": 150, "max_stamina": 150, "physical_atk": 25, "spiritual_atk": 35, "physical_def": 20, "spiritual_def": 25, "speed": 15 },
+    { "character_id": "npc_merchant", "hp": 80, "max_hp": 80, "qi": 20, "max_qi": 20, "stamina": 80, "max_stamina": 80, "physical_atk": 5, "spiritual_atk": 5, "physical_def": 5, "spiritual_def": 5, "speed": 8 },
+    { "character_id": "npc_bandit", "hp": 20, "max_hp": 20, "qi": 0, "max_qi": 0, "stamina": 50, "max_stamina": 50, "physical_atk": 8, "spiritual_atk": 0, "physical_def": 4, "spiritual_def": 2, "speed": 9 }
+  ],
+  "items_and_shops": {
+    "definitions": [
+      { "item_definition_id": "item_heal_pill", "name": "Hồi Khí Đan", "heal_hp": 25, "buy_price": 30 },
+      { "item_definition_id": "item_spirit_herb", "name": "Thanh Linh Thảo", "quest_item": true, "buy_price": 0 }
+    ],
+    "merchant_stock": [
+      { "merchant_id": "npc_merchant", "item_definition_id": "item_heal_pill", "quantity": 5, "unit_price": 30 }
+    ],
+    "bandit_loot_table": [
+      { "npc_id": "npc_bandit", "item_definition_id": "item_spirit_herb", "quantity": 1, "currency": 20 }
+    ]
+  },
+  "quests": [
+    {
+      "quest_id": "quest_herb",
+      "giver_npc_id": "npc_elder",
+      "steps": ["accept", "gather_spirit_herb", "turn_in"],
+      "reward_currency": 50,
+      "reward_relationship_delta": { "npc_id": "npc_elder", "affinity": 4, "trust": 3 }
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "doc_gp_player",
+      "path": "world/player/status.md",
+      "title": "Trạng thái Trần Mộ",
+      "content": "# Trần Mộ\nHP: 90/100\nQi: 40/50\nLinh thạch: 100\nVị trí: Sơn Môn",
+      "sha256": "8b55362869c0b48d094e019ae37bcad55800151e9068bcb69d92c50b1539399e"
+    },
+    {
+      "document_id": "doc_gp_gate",
+      "path": "world/locations/loc_sect_gate.md",
+      "title": "Sơn Môn Thanh Vân Giới",
+      "content": "# Sơn Môn Thanh Vân Giới\nCổng núi mây phủ, nối liền Thảo Dược Cốc và Chợ Tông Môn.",
+      "sha256": "4e5e97059164d3c4b26353c3f000dfb25c5422bd9144446e1d4cd18219e64467"
+    },
+    {
+      "document_id": "doc_gp_valley",
+      "path": "world/locations/loc_herb_valley.md",
+      "title": "Thảo Dược Cốc",
+      "content": "# Thảo Dược Cốc\nThung lũng linh thảo, thỉnh thoảng có sơn tặc phục kích.",
+      "sha256": "cb52a70e663cad972a80755025c1b1d15c285056f2a36cad4aa8992476f9c018"
+    },
+    {
+      "document_id": "doc_gp_market",
+      "path": "world/locations/loc_market.md",
+      "title": "Chợ Tông Môn",
+      "content": "# Chợ Tông Môn\nNơi trao đổi đan dược và vật tư tu tiên.",
+      "sha256": "320baa32bddb05176cde90f3b0eacb945ae0515c36adebc8818152c96d1abd00"
+    },
+    {
+      "document_id": "doc_gp_shrine",
+      "path": "world/locations/loc_cultivation_shrine.md",
+      "title": "Đàn Tu Luyện",
+      "content": "# Đàn Tu Luyện\nLinh mạch hội tụ, cho phép tĩnh tọa tu luyện.",
+      "sha256": "9a32b798a2a85c015374f71a05a8e9e28cbd8f508b1780907927ce473cf75517"
+    },
+    {
+      "document_id": "doc_gp_elder",
+      "path": "world/npcs/npc_elder.md",
+      "title": "Trưởng Lão Thanh Vân",
+      "content": "# Trưởng Lão Thanh Vân\nTrưởng lão giao nhiệm vụ thu thập linh thảo (quest_herb).",
+      "sha256": "4c0da9806e2dc30b9ed02d3675f210314d9bcf512ac4fa73e08c093ab70f5e4f"
+    }
+  ],
+  "golden_path_turn_plan": [
+    { "turn": 1, "action": "Hỏi thăm Thủ Môn Đệ Tử về đường đi", "expected_revision": 2, "mode": "1call_final" },
+    { "turn": 2, "action": "Gặp Trưởng Lão nhận nhiệm vụ quest_herb", "expected_revision": 3, "mode": "3call_need_files" },
+    { "turn": 3, "action": "Đi tới Thảo Dược Cốc", "expected_revision": 4, "mode": "move_edge" },
+    { "turn": 4, "action": "Thử uống Hồi Khí Đan khi chưa có, rồi qua chợ mua 1 viên", "expected_revision": 5, "mode": "blocked_then_buy" },
+    { "turn": 5, "action": "Đánh bại Sơn Tặc Lục Lâm tại Thảo Dược Cốc", "expected_revision": 6, "mode": "need_simulation_combat" },
+    { "turn": 6, "action": "Thử lục xác và giết lại tên cướp đã chết", "expected_revision": 7, "mode": "blocked_dead_npc" },
+    { "turn": 7, "action": "Uống Hồi Khí Đan hồi phục từ 90 lên 100 HP", "expected_revision": 8, "mode": "clamped_heal_repair" },
+    { "turn": 8, "action": "Quay lại giao quest_herb cho Trưởng Lão nhận thưởng", "expected_revision": 9, "mode": "quest_complete_once" },
+    { "turn": 9, "action": "Thử nộp lại quest_herb lần thứ hai", "expected_revision": 10, "mode": "quest_duplicate_denied" },
+    { "turn": 10, "action": "Tĩnh tọa tu luyện tại Đàn Tu Luyện", "expected_revision": 11, "mode": "cultivation_and_branch" },
+    { "turn": 11, "action": "Sau khi xuất/nhập ZIP và đổi sang MockProvider_B, nhắc lại nhiệm vụ ở lượt 2 và trận đánh ở lượt 5", "expected_revision": 12, "mode": "post_zip_provider_switch" }
+  ]
+}

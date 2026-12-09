@@ -1,0 +1,302 @@
+name: Release
+
+# ---------------------------------------------------------------------------
+# Triggered only by a version tag `v*` (for example `v0.1.0`).
+#
+# HARD RULE (T39): NO PROVIDER API KEY ON THIS PIPELINE EITHER. The only
+# secret this workflow consumes is `GITHUB_TOKEN`, which is scoped to
+# `contents: write` to publish the release. There is no `env:` block carrying
+# an AI provider credential, no `secrets.*` reference besides GITHUB_TOKEN and
+# no provider-touching test step.
+#
+# ---------------------------------------------------------------------------
+# CODE SIGNING / NOTARIZATION -- ***NOT CONFIGURED***
+#
+# Signing is intentionally absent. That means EVERY artifact produced by this
+# workflow is an UNSIGNED TEST ARTIFACT:
+#   * Windows: no Authenticode signature. SmartScreen will warn. There is no
+#     EV/OV certificate, no `signtool.exe` step and no Azure Trusted Signing.
+#   * macOS: no Developer ID signature and no notarization ticket. Gatekeeper
+#     will refuse to launch the app until the user explicitly allows it
+#     (right-click -> Open, or `xattr -dr com.apple.quarantine`). Hardened
+#     runtime and `codesign --options runtime` are NOT applied.
+#   * Linux: no `.deb`/`.rpm`/AppImage signing and no repository metadata.
+# To enable signing later, add the credential-bearing steps in the clearly
+# marked placeholder block inside the `release` job and stop advertising the
+# artifacts as test artifacts.
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Not a secret: only affects cargo's ANSI colouring.
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gates:
+    name: release gates (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libfontconfig1-dev \
+            cmake \
+            clang \
+            libclang-dev
+
+      - name: Install Rust toolchain (rust-toolchain.toml pinned channel)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Show effective toolchain
+        run: |
+          rustup show active-toolchain
+          cargo --version
+          rustc --version
+
+      - name: Cache ~/.cargo and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: release-gates-${{ matrix.os }}
+
+      - name: Gate 1/4 - cargo fmt --all -- --check
+        run: cargo fmt --all -- --check
+
+      - name: Gate 2/4 - cargo check --all-targets --locked
+        run: cargo check --all-targets --locked
+
+      - name: Gate 3/4 - cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Gate 4/4 - cargo test --all-targets --locked
+        run: cargo test --all-targets --locked
+
+  release:
+    name: release package (${{ matrix.os }})
+    needs: gates
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            slug: windows
+            suffix: windows-x86_64
+          - os: ubuntu-latest
+            slug: linux
+            suffix: linux-x86_64
+          - os: macos-latest
+            slug: macos
+            suffix: macos-arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libfontconfig1-dev \
+            cmake \
+            clang \
+            libclang-dev
+
+      - name: Install Rust toolchain (rust-toolchain.toml pinned channel)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache ~/.cargo and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: release-package-${{ matrix.os }}
+
+      - name: Build Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/windows/build.ps1
+
+      - name: Build Linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: ./packaging/linux/build.sh
+
+      - name: Build macOS package
+        if: runner.os == 'macOS'
+        shell: bash
+        run: ./packaging/macos/build.sh
+
+      # ---------------------------------------------------------------------
+      # CODE SIGNING / NOTARIZATION PLACEHOLDER -- ***NOT CONFIGURED***
+      #
+      # Nothing below is executed. It documents the exact place where signing
+      # would be wired in and proves by its absence that the published
+      # artifacts are unsigned test artifacts.
+      #
+      #   - name: Sign Windows artifacts (NOT CONFIGURED)
+      #     if: runner.os == 'Windows'
+      #     env:
+      #       SIGNING_CERT_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 }}
+      #       SIGNING_CERT_PASSWORD:   ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+      #     run: ./packaging/windows/sign.ps1   # does not exist yet
+      #
+      #   - name: Sign + notarize macOS app (NOT CONFIGURED)
+      #     if: runner.os == 'macOS'
+      #     env:
+      #       MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+      #       MACOS_NOTARY_APPLE_ID:  ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      #       MACOS_NOTARY_PASSWORD:  ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      #       MACOS_NOTARY_TEAM_ID:   ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      #     run: |
+      #       codesign --force --options runtime --timestamp \
+      #         --sign "$MACOS_SIGNING_IDENTITY" "dist/macos/Your Truyen.app"
+      #       xcrun notarytool submit ... --wait
+      #       xcrun stapler staple "dist/macos/Your Truyen.app"
+      # ---------------------------------------------------------------------
+
+      - name: Assert no personal data was staged
+        shell: bash
+        run: |
+          set -euo pipefail
+          offenders="$(find "dist/${{ matrix.slug }}" -type f \
+            \( -name '*.sqlite' -o -name '*.sqlite-wal' -o -name '*.sqlite-shm' \
+               -o -name 'providers.toml' -o -name 'preferences.toml' \
+               -o -name '*.yourtruyen.zip' -o -name 'writer.lock' \) || true)"
+          if [ -n "$offenders" ]; then
+            echo "::error::Refusing to publish personal/runtime data:"
+            echo "$offenders"
+            exit 1
+          fi
+          echo "No personal data found in dist/${{ matrix.slug }}."
+
+      # T39 acceptance: every published target carries prerequisites, license
+      # and checksum information next to the binary.
+      - name: Verify package ships prerequisites, notice and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="dist/${{ matrix.slug }}"
+          fail=0
+          for required in README.md SHA256SUMS.txt; do
+            if ! find "$root" -type f -name "$required" | grep -q .; then
+              echo "::error::Missing $required in $root"
+              fail=1
+            fi
+          done
+          if ! find "$root" -type f -name 'SVN-Avenir*.ttf' | grep -q .; then
+            echo "::error::Missing SVN-Avenir Next .ttf fonts in $root"
+            fail=1
+          fi
+          exit "$fail"
+
+      - name: Collect release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          find "dist/${{ matrix.slug }}" -maxdepth 1 -type f \
+            \( -name '*.zip' -o -name '*.tar.gz' \) -exec cp {} release-assets/ \;
+          ls -l release-assets/
+
+      - name: Upload per-OS release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.suffix }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: publish GitHub Release
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          # Sorted for reproducibility across runners.
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS' -print0 \
+            | sort -z \
+            | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Attach artifacts and SHA256SUMS to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.zip
+            release-assets/*.tar.gz
+            release-assets/SHA256SUMS
+          fail_on_unmatched_files: false
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## Your Truyện - NT Studio Text Game
+
+            **UNSIGNED TEST ARTIFACTS.** Code signing and macOS notarization are
+            **not configured** (see `.github/workflows/release.yml`). Windows
+            SmartScreen and macOS Gatekeeper will warn; this is expected.
+
+            Verify downloads against `SHA256SUMS`:
+
+            ```bash
+            sha256sum -c SHA256SUMS        # Linux
+            shasum -a 256 -c SHA256SUMS    # macOS
+            ```
+
+            ```powershell
+            Get-FileHash .\your_truyen-windows-x86_64.zip -Algorithm SHA256
+            ```
+
+            Install and setup instructions: `README.md`.
+            Architecture & community roadmap: `PLAN.md`.

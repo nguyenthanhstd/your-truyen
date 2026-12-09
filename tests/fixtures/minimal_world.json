@@ -1,0 +1,226 @@
+{
+  "save_meta": {
+    "save_id": "save_m1_seed_001",
+    "schema_version": 1,
+    "revision": 1,
+    "turn_counter": 0,
+    "created_at": "2026-01-01T00:00:00Z",
+    "updated_at": "2026-01-01T00:00:00Z",
+    "lineage_root_id": "save_m1_seed_001",
+    "parent_save_id": null,
+    "parent_revision": null,
+    "parent_turn_id": null,
+    "branch_kind": "root",
+    "branch_note": "Hạt giống thế giới kiểm thử tối thiểu M1"
+  },
+  "world_settings": [
+    { "setting_key": "tone", "setting_value": "xianxia" },
+    { "setting_key": "content_profile", "setting_value": "standard" },
+    { "setting_key": "game_time_ms", "setting_value": "0" },
+    { "setting_key": "world_seed", "setting_value": "1234567890123456789" },
+    { "setting_key": "rng_algorithm_version", "setting_value": "1" },
+    { "setting_key": "rule_pack_json", "setting_value": "{}" },
+    { "setting_key": "difficulty_profile_json", "setting_value": "{\"combat_multiplier\": 1.0, \"cultivation_multiplier\": 1.0}" },
+    { "setting_key": "narration_perspective", "setting_value": "second_person" }
+  ],
+  "save_revisions": [
+    {
+      "revision": 1,
+      "committed_at": "2026-01-01T00:00:00Z",
+      "request_id": null,
+      "turn_id": null,
+      "summary": "Khởi tạo hạt giống thế giới tối thiểu M1"
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "player_1",
+      "kind": "character",
+      "name": "Lâm Phong",
+      "description": "Nhân vật người chơi",
+      "is_active": 1
+    },
+    {
+      "entity_id": "npc_002",
+      "kind": "character",
+      "name": "Đệ tử trực cổng 002",
+      "description": "Đệ tử ngoại môn trực cổng tại Ngoại Viện",
+      "is_active": 1
+    },
+    {
+      "entity_id": "loc_sect_gate",
+      "kind": "location",
+      "name": "Sơn Môn",
+      "description": "Cổng chính dẫn vào Thanh Vân Tông",
+      "is_active": 1
+    },
+    {
+      "entity_id": "loc_outer_courtyard",
+      "kind": "location",
+      "name": "Ngoại Viện",
+      "description": "Khuôn viên ngoại môn của Thanh Vân Tông",
+      "is_active": 1
+    },
+    {
+      "entity_id": "doc_loc_sect_gate",
+      "kind": "document",
+      "name": "Tài liệu Sơn Môn",
+      "description": "Mô tả Sơn Môn",
+      "is_active": 1
+    },
+    {
+      "entity_id": "doc_loc_outer_courtyard",
+      "kind": "document",
+      "name": "Tài liệu Ngoại Viện",
+      "description": "Mô tả Ngoại Viện",
+      "is_active": 1
+    },
+    {
+      "entity_id": "doc_player_status",
+      "kind": "document",
+      "name": "Trạng thái người chơi",
+      "description": "Bản ghi trạng thái Lâm Phong",
+      "is_active": 1
+    },
+    {
+      "entity_id": "doc_npc_002",
+      "kind": "document",
+      "name": "Hồ sơ Đệ tử 002",
+      "description": "Bản ghi hồ sơ đệ tử trực cổng",
+      "is_active": 1
+    }
+  ],
+  "characters": [
+    {
+      "character_id": "player_1",
+      "role": "player",
+      "location_id": "loc_sect_gate",
+      "actual_life_state": "alive",
+      "known_life_status": "alive"
+    },
+    {
+      "character_id": "npc_002",
+      "role": "npc",
+      "location_id": "loc_outer_courtyard",
+      "actual_life_state": "alive",
+      "known_life_status": "alive"
+    }
+  ],
+  "character_stats": [
+    {
+      "character_id": "player_1",
+      "hp": 90,
+      "max_hp": 100,
+      "qi": 40,
+      "max_qi": 50,
+      "stamina": 80,
+      "max_stamina": 100,
+      "physical_atk": 12,
+      "spiritual_atk": 10,
+      "physical_def": 8,
+      "spiritual_def": 6,
+      "speed": 10
+    },
+    {
+      "character_id": "npc_002",
+      "hp": 100,
+      "max_hp": 100,
+      "qi": 50,
+      "max_qi": 50,
+      "stamina": 100,
+      "max_stamina": 100,
+      "physical_atk": 10,
+      "spiritual_atk": 10,
+      "physical_def": 10,
+      "spiritual_def": 10,
+      "speed": 10
+    }
+  ],
+  "locations": [
+    {
+      "location_id": "loc_sect_gate",
+      "name": "Sơn Môn",
+      "description": "Cổng chính dẫn vào Thanh Vân Tông. Bậc đá ngàn cấp phủ rêu phong, hai bên trụ đá khắc đại tự cổ kính.",
+      "danger_level": 0
+    },
+    {
+      "location_id": "loc_outer_courtyard",
+      "name": "Ngoại Viện",
+      "description": "Khuôn viên ngoại viện rộng rãi, nơi các đệ tử ngoại môn sinh hoạt và luyện công.",
+      "danger_level": 0
+    }
+  ],
+  "location_edges": [
+    {
+      "from_location_id": "loc_sect_gate",
+      "to_location_id": "loc_outer_courtyard",
+      "travel_time_ms": 3000,
+      "is_bidirectional": 1,
+      "description": "Đường bậc đá dẫn từ Sơn Môn vào Ngoại Viện"
+    },
+    {
+      "from_location_id": "loc_outer_courtyard",
+      "to_location_id": "loc_sect_gate",
+      "travel_time_ms": 3000,
+      "is_bidirectional": 1,
+      "description": "Đường bậc đá dẫn từ Ngoại Viện ra Sơn Môn"
+    }
+  ],
+  "documents": [
+    {
+      "document_id": "doc_loc_sect_gate",
+      "path": "world/locations/loc_sect_gate.md",
+      "title": "Sơn Môn",
+      "content": "# Sơn Môn\nCổng chính dẫn vào Thanh Vân Tông. Bậc đá ngàn cấp phủ rêu phong, hai bên trụ đá khắc đại tự cổ kính.",
+      "sha256": "89c1049ae2b86226c3ffef96bb8c21f64bf7c8da192ce565528d7939e6469a03"
+    },
+    {
+      "document_id": "doc_loc_outer_courtyard",
+      "path": "world/locations/loc_outer_courtyard.md",
+      "title": "Ngoại Viện",
+      "content": "# Ngoại Viện\nKhuôn viên ngoại viện rộng rãi, nơi các đệ tử ngoại môn sinh hoạt và luyện công.",
+      "sha256": "1e70c764fecce20b6549837910f3b65ced1a90f47817726e0bd11d80d2bc4c0f"
+    },
+    {
+      "document_id": "doc_player_status",
+      "path": "world/player/status.md",
+      "title": "Trạng thái nhân vật",
+      "content": "# Nhân vật\nHP: 90/100\nQi: 40/50\nVị trí: Sơn Môn",
+      "sha256": "ce18937c01e242c5c35c5057accb2cb5e372fa16708263845d7c70978935fd92"
+    },
+    {
+      "document_id": "doc_npc_002",
+      "path": "world/npcs/npc_002.md",
+      "title": "Hồ sơ Đệ tử 002",
+      "content": "# Đệ tử 002\nĐệ tử ngoại môn trực cổng tại Ngoại Viện. Có trách nhiệm hướng dẫn đồng môn.",
+      "sha256": "27073f1e2c9a5c52e8b2f3d76ebee562b19645c06c2af2a48b7c7e6333f57526"
+    }
+  ],
+  "entity_documents": [
+    {
+      "entity_id": "loc_sect_gate",
+      "document_id": "doc_loc_sect_gate"
+    },
+    {
+      "entity_id": "loc_outer_courtyard",
+      "document_id": "doc_loc_outer_courtyard"
+    },
+    {
+      "entity_id": "player_1",
+      "document_id": "doc_player_status"
+    },
+    {
+      "entity_id": "npc_002",
+      "document_id": "doc_npc_002"
+    }
+  ],
+  "requests": [],
+  "turn_attempts": [],
+  "ai_exchanges": [],
+  "turn_commits": [],
+  "messages": [],
+  "input_segments": [],
+  "narrative_blocks": [],
+  "events": [],
+  "event_entities": []
+}

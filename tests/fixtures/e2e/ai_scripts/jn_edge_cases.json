@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "description": "Concrete raw JSON/UTF-8 payloads for strict_json and narrow json_normalizer verification (JN01-JN04, GL01)",
+  "cases": [
+    {
+      "id": "jn01_bom_plus_single_fence",
+      "requirement_ids": ["JN01"],
+      "raw_payload": "\uFEFF```json\n{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_jn01_bom\",\"loop_flag\":\"loop_1\",\"base_revision\":1,\"blocks\":[{\"id\":\"b1\",\"kind\":\"action\",\"text\":\"Ngươi bước qua Sơn Môn dưới làn sương sớm.\",\"reader_visibility\":\"player_scene\",\"known_by_entity_ids\":[\"player_1\"]}],\"action_result\":{\"status\":\"success\",\"summary\":\"Hoàn tất\"},\"plan\":{\"nodes\":[],\"goal\":\"Di chuyển\"},\"proposed_outcomes\":{\"elapsed_game_ms\":1000,\"nodes\":[]},\"state_updates\":[],\"entities\":[],\"scene_updates\":{},\"memory_updates\":{\"facts\":[],\"claims\":[],\"beliefs\":[]},\"cited_files\":[],\"simulation_receipt_id\":null,\"suggested_actions\":[]}\n```",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": true,
+      "expected_error_kind": null
+    },
+    {
+      "id": "jn02_prose_raw_newline_and_tab",
+      "requirement_ids": ["JN02"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_jn02_prose\",\"loop_flag\":\"loop_1\",\"base_revision\":1,\"blocks\":[{\"id\":\"b1\",\"kind\":\"action\",\"text\":\"Dòng một tiếng Việt có dấu.\n\tDòng hai thụt đầu dòng.\",\"reader_visibility\":\"player_scene\",\"known_by_entity_ids\":[\"player_1\"]}],\"action_result\":{\"status\":\"success\",\"summary\":\"Tóm tắt\nnhiều dòng\",\"reason\":\"Lý do\tngắn\"},\"plan\":{\"nodes\":[],\"goal\":\"\"},\"proposed_outcomes\":{\"elapsed_game_ms\":500,\"nodes\":[]},\"state_updates\":[],\"entities\":[],\"scene_updates\":{},\"memory_updates\":{\"facts\":[],\"claims\":[],\"beliefs\":[]},\"cited_files\":[],\"simulation_receipt_id\":null,\"suggested_actions\":[]}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": true,
+      "expected_error_kind": null
+    },
+    {
+      "id": "jn02_control_nul_in_speaker_id",
+      "requirement_ids": ["JN02", "GL01"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_gl01_nul\",\"loop_flag\":\"loop_1\",\"speaker_id\":\"npc_\u0000002\",\"base_revision\":1}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": false,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "invalid_control_char_in_control_field"
+    },
+    {
+      "id": "jn02_control_bel_in_loop_flag",
+      "requirement_ids": ["JN02", "GL01"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_gl01_bel\",\"loop_flag\":\"loop_1\u0007\",\"base_revision\":1}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": false,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "invalid_control_char_in_control_field"
+    },
+    {
+      "id": "jn03_nested_unescaped_quote",
+      "requirement_ids": ["JN03", "GL01", "A07"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_jn03_quote\",\"loop_flag\":\"loop_1\",\"text\":\"Hắn nói \"chào\", rồi đi\"}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "syntax_error"
+    },
+    {
+      "id": "jn03_trailing_data",
+      "requirement_ids": ["JN03", "GL01", "A07"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_jn03_trail\",\"loop_flag\":\"loop_1\"} Hy vọng bạn thích!",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "trailing_data"
+    },
+    {
+      "id": "jn04_truncated_eof",
+      "requirement_ids": ["JN04", "GL01", "A07"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"request_id\":\"req_jn04_eof\",\"loop_flag\":\"loop_1\",\"blocks\":[{\"id\":\"b1\",\"text\":\"Ngươi đang đi thì",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": false,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "truncated_eof"
+    },
+    {
+      "id": "jn04_two_root_objects",
+      "requirement_ids": ["JN04", "GL01", "A07"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"need_files\",\"files\":[\"world/player/status.md\"]}{\"protocol_version\":2,\"type\":\"final_result\"}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "trailing_data"
+    },
+    {
+      "id": "jn04_duplicate_keys",
+      "requirement_ids": ["JN04", "GL01"],
+      "raw_payload": "{\"protocol_version\":2,\"type\":\"final_result\",\"reader_visibility\":\"player_scene\",\"reader_visibility\":\"omniscient\"}",
+      "strict_first_succeeds": false,
+      "normalizer_succeeds": true,
+      "strict_after_normalizer_succeeds": false,
+      "expected_error_kind": "duplicate_key"
+    }
+  ]
+}

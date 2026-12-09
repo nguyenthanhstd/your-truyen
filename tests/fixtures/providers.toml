@@ -1,0 +1,42 @@
+# providers.toml - AI Provider profiles (NO API keys stored here)
+# Supports base URL normalization dedup /v1 and loop policy controls
+
+[[providers]]
+provider_id = "mock-openai"
+name = "Mock OpenAI Compatible"
+base_url = "https://api.openai.com/v1"
+default_model = "gpt-4o-mini"
+opt_in_json_normalizer = true
+timeout_seconds = 60
+max_retries = 3
+
+[providers.capabilities]
+max_context_tokens = 128000
+max_output_tokens = 4096
+supports_json_schema = true
+supports_tools = true
+supports_streaming = true
+
+[[providers]]
+provider_id = "text-only-provider"
+name = "Text Only Provider"
+base_url = "http://localhost:11434"
+default_model = "local-llama"
+opt_in_json_normalizer = false
+timeout_seconds = 120
+max_retries = 2
+
+[providers.capabilities]
+max_context_tokens = 32000
+max_output_tokens = 2048
+supports_json_schema = false
+supports_tools = false
+supports_streaming = false
+
+[loop_policy]
+max_rounds = 6
+finalize_from_round = 5
+max_repair_rounds = 1
+max_http_attempts = 8
+max_no_progress_rounds = 2
+turn_token_budget = 40000

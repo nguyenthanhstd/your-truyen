@@ -1,0 +1,265 @@
+{
+  "script_id": "clamp_and_simulation_scripts",
+  "description": "Scripted Protocol v2 payloads for GL07, GL08, LOOP07, LOOP13, RV01, RV09",
+  "scenarios": [
+    {
+      "id": "round5_need_simulation_speak_under_pending_attack",
+      "requirement_ids": ["LOOP07", "LOOP13", "GL07"],
+      "preconditions": {
+        "pending_enemy_attack_at_ms": 1500,
+        "player_action": "Ta thử thương lượng với hắn",
+        "player_intent": "speak",
+        "speak_duration_ms": 3000,
+        "requires_simulation": true
+      },
+      "round_5_need_simulation": {
+        "protocol_version": 2,
+        "type": "need_simulation",
+        "request_id": "req_sim_r5_001",
+        "loop_flag": "loop_5",
+        "plan": {
+          "nodes": [
+            {
+              "id": "n_speak",
+              "actor_id": "player_1",
+              "intent": { "type": "speak", "target_id": "npc_bandit", "duration_ms": 3000 },
+              "depends_on": []
+            }
+          ],
+          "goal": "Thương lượng trong khi có đòn đánh đang bay tới"
+        },
+        "reason": "Cần mô phỏng va chạm với đòn tấn công đang chờ trên timeline"
+      },
+      "round_6_final_result": {
+        "protocol_version": 2,
+        "type": "final_result",
+        "request_id": "req_sim_r5_001",
+        "loop_flag": "loop_6",
+        "base_revision": 5,
+        "simulation_receipt_id": "sim_receipt_r5_001",
+        "blocks": [
+          {
+            "id": "b1",
+            "kind": "dialogue",
+            "text": "Ngươi cất tiếng thương lượng, nhưng mũi tên của tên cướp đã bay tới ở mốc 1500 ms.",
+            "reader_visibility": "player_scene",
+            "epistemic_status": "fact",
+            "known_by_entity_ids": ["player_1"]
+          }
+        ],
+        "action_result": {
+          "status": "success",
+          "summary": "Thương lượng hoàn tất sau khi trúng mũi tên đang bay"
+        },
+        "plan": {
+          "nodes": [
+            {
+              "id": "n_speak",
+              "actor_id": "player_1",
+              "intent": { "type": "speak", "target_id": "npc_bandit", "duration_ms": 3000 },
+              "depends_on": []
+            }
+          ],
+          "goal": "Thương lượng trong khi có đòn đánh đang bay tới"
+        },
+        "proposed_outcomes": {
+          "elapsed_game_ms": 3000,
+          "nodes": [
+            { "plan_node_id": "n_speak", "status": "success" }
+          ]
+        },
+        "state_updates": [],
+        "entities": [],
+        "scene_updates": {},
+        "memory_updates": { "facts": [], "claims": [], "beliefs": [] },
+        "cited_files": [],
+        "suggested_actions": []
+      }
+    },
+    {
+      "id": "plan_locked_target_mutation_rejected",
+      "requirement_ids": ["LOOP07", "RV01"],
+      "locked_plan": {
+        "nodes": [
+          {
+            "id": "n1",
+            "actor_id": "player_1",
+            "intent": { "type": "attack", "target_id": "npc_bandit_1" },
+            "depends_on": []
+          }
+        ],
+        "goal": "Tấn công npc_bandit_1"
+      },
+      "mutated_final_result": {
+        "protocol_version": 2,
+        "type": "final_result",
+        "request_id": "req_plan_lock_001",
+        "loop_flag": "loop_2",
+        "base_revision": 10,
+        "simulation_receipt_id": "sim_receipt_lock_001",
+        "blocks": [
+          {
+            "id": "b1",
+            "kind": "action",
+            "text": "Ngươi đổi hướng chém sang npc_bandit_2.",
+            "reader_visibility": "player_scene",
+            "known_by_entity_ids": ["player_1"]
+          }
+        ],
+        "action_result": { "status": "success", "summary": "Đổi mục tiêu sau khi khóa" },
+        "plan": {
+          "nodes": [
+            {
+              "id": "n_alt",
+              "actor_id": "player_1",
+              "intent": { "type": "attack", "target_id": "npc_bandit_2" },
+              "depends_on": []
+            }
+          ],
+          "goal": "Đổi sang tấn công npc_bandit_2"
+        },
+        "proposed_outcomes": {
+          "elapsed_game_ms": 1000,
+          "nodes": [
+            { "plan_node_id": "n_alt", "status": "success" }
+          ]
+        },
+        "state_updates": [],
+        "entities": [],
+        "scene_updates": {},
+        "memory_updates": { "facts": [], "claims": [], "beliefs": [] },
+        "cited_files": [],
+        "suggested_actions": []
+      },
+      "expected_error_code": "PLAN_LOCKED"
+    },
+    {
+      "id": "clamped_heal_prose_contradiction_and_repair",
+      "requirement_ids": ["GL08", "RV09"],
+      "initial_hp": 90,
+      "max_hp": 100,
+      "potion_heal_nominal": 25,
+      "expected_resolved_delta": {
+        "requested": 25,
+        "applied": 10,
+        "clamp_reason": "max_hp"
+      },
+      "rejected_prose_payload": {
+        "protocol_version": 2,
+        "type": "final_result",
+        "request_id": "req_clamp_001",
+        "loop_flag": "loop_1",
+        "base_revision": 7,
+        "blocks": [
+          {
+            "id": "b1",
+            "kind": "action",
+            "text": "Ngươi uống bình hồi máu, hồi phục được 25 HP!",
+            "reader_visibility": "player_scene",
+            "known_by_entity_ids": ["player_1"]
+          }
+        ],
+        "action_result": { "status": "success", "summary": "Hồi phục 25 HP" },
+        "plan": {
+          "nodes": [
+            {
+              "id": "n_drink",
+              "actor_id": "player_1",
+              "intent": { "type": "use_item", "item_definition_id": "item_heal_pill" },
+              "depends_on": []
+            }
+          ],
+          "goal": "Uống bình hồi máu"
+        },
+        "proposed_outcomes": {
+          "elapsed_game_ms": 1000,
+          "nodes": [{ "plan_node_id": "n_drink", "status": "success" }]
+        },
+        "state_updates": [
+          {
+            "type": "consume_item",
+            "source_plan_node_id": "n_drink",
+            "owner_id": "player_1",
+            "item_definition_id": "item_heal_pill",
+            "quantity": 1
+          },
+          {
+            "type": "stat_delta",
+            "source_plan_node_id": "n_drink",
+            "character_id": "player_1",
+            "stat": "hp",
+            "delta": 10
+          }
+        ],
+        "entities": [],
+        "scene_updates": {},
+        "memory_updates": { "facts": [], "claims": [], "beliefs": [] },
+        "cited_files": [],
+        "simulation_receipt_id": null,
+        "suggested_actions": []
+      },
+      "repaired_prose_payload": {
+        "protocol_version": 2,
+        "type": "final_result",
+        "request_id": "req_clamp_001",
+        "loop_flag": "loop_2",
+        "base_revision": 7,
+        "blocks": [
+          {
+            "id": "b1",
+            "kind": "action",
+            "text": "Ngươi uống Med-X, hồi phục trọn vẹn 10 HP còn thiếu lên 100/100.",
+            "reader_visibility": "player_scene",
+            "known_by_entity_ids": ["player_1"]
+          }
+        ],
+        "action_result": { "status": "success", "summary": "Hồi phục 10 HP (tối đa 100/100)" },
+        "plan": {
+          "nodes": [
+            {
+              "id": "n_drink",
+              "actor_id": "player_1",
+              "intent": { "type": "use_item", "item_definition_id": "item_heal_pill" },
+              "depends_on": []
+            }
+          ],
+          "goal": "Uống bình hồi máu"
+        },
+        "proposed_outcomes": {
+          "elapsed_game_ms": 1000,
+          "nodes": [{ "plan_node_id": "n_drink", "status": "success" }]
+        },
+        "state_updates": [
+          {
+            "type": "consume_item",
+            "source_plan_node_id": "n_drink",
+            "owner_id": "player_1",
+            "item_definition_id": "item_heal_pill",
+            "quantity": 1
+          },
+          {
+            "type": "stat_delta",
+            "source_plan_node_id": "n_drink",
+            "character_id": "player_1",
+            "stat": "hp",
+            "delta": 10
+          }
+        ],
+        "entities": [],
+        "scene_updates": {},
+        "memory_updates": { "facts": [], "claims": [], "beliefs": [] },
+        "cited_files": [],
+        "simulation_receipt_id": null,
+        "suggested_actions": []
+      },
+      "sequential_heal_then_damage_check": {
+        "start_hp": 90,
+        "max_hp": 100,
+        "step_1_heal_nominal": 25,
+        "step_1_after_clamp": 100,
+        "step_2_damage": -15,
+        "expected_final_hp": 85
+      }
+    }
+  ]
+}
