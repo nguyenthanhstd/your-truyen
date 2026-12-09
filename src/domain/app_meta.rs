@@ -51,24 +51,24 @@ pub const THIRD_PARTY_NOTICE_VI: &str =
     "Trò chơi dùng egui/eframe, SQLite (rusqlite), reqwest, semver, serde và tokio.";
 
 /// Trang chủ dự án.
-pub const HOMEPAGE_URL: &str = "https://github.com/thanhka-nana/your-truyen";
+pub const HOMEPAGE_URL: &str = "https://github.com/nguyenthanhstd/your-truyen";
 
 /// Kho mã nguồn.
-pub const SOURCE_URL: &str = "https://github.com/thanhka-nana/your-truyen";
+pub const SOURCE_URL: &str = "https://github.com/nguyenthanhstd/your-truyen";
 
 /// Danh sách bản phát hành.
-pub const RELEASES_URL: &str = "https://github.com/thanhka-nana/your-truyen/releases";
+pub const RELEASES_URL: &str = "https://github.com/nguyenthanhstd/your-truyen/releases";
 
 /// Trang báo lỗi / góp ý.
-pub const ISSUES_URL: &str = "https://github.com/thanhka-nana/your-truyen/issues";
+pub const ISSUES_URL: &str = "https://github.com/nguyenthanhstd/your-truyen/issues";
 
 /// Manifest JSON tự phát hành.
 pub const UPDATE_MANIFEST_URL: &str =
-    "https://github.com/thanhka-nana/your-truyen/releases/latest/download/update_manifest.json";
+    "https://github.com/nguyenthanhstd/your-truyen/releases/latest/download/update_manifest.json";
 
 /// GitHub Releases API cho bản phát hành mới nhất.
 pub const GITHUB_RELEASES_LATEST_API_URL: &str =
-    "https://api.github.com/repos/thanhka-nana/your-truyen/releases/latest";
+    "https://api.github.com/repos/nguyenthanhstd/your-truyen/releases/latest";
 
 /// Phiên bản protocol JSON mà ứng dụng hiểu.
 pub const PROTOCOL_VERSION: u32 = 2;
