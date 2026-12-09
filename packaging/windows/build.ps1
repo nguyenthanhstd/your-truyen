@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Build the Windows release package for "Your Truyện - NT Studio Text Game".
@@ -129,7 +129,7 @@ $NotesPath = Join-Path $StageDir 'PACKAGING-NOTES.txt'
     ''
     'RUN'
     '  Double-click your_truyen.exe. Saves and configuration live outside this'
-    '  folder, under %APPDATA%\NT Studio\your_truyen\ (see docs\PLAYTEST-HANDOFF.md).'
+    '  folder, under %APPDATA%\NT Studio\your_truyen\ (see README.md).'
     ''
     'FONTS'
     '  The 16 SVN-Avenir Next .ttf files are also compiled into your_truyen.exe.'

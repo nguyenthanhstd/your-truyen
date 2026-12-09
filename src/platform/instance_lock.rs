@@ -71,17 +71,13 @@ impl SaveWriterLock {
                     source: e,
                 })?;
 
-            rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive)
-                .map_err(|e| {
-                    if e == rustix::io::Errno::WOULDBLOCK || e == rustix::io::Errno::AGAIN {
-                        InstanceLockError::AlreadyLocked(path.clone())
-                    } else {
-                        InstanceLockError::Io {
-                            path: path.clone(),
-                            source: e.into(),
-                        }
-                    }
-                })?;
+            file.try_lock().map_err(|e| match e {
+                std::fs::TryLockError::WouldBlock => InstanceLockError::AlreadyLocked(path.clone()),
+                std::fs::TryLockError::Error(source) => InstanceLockError::Io {
+                    path: path.clone(),
+                    source,
+                },
+            })?;
 
             Ok(Self {
                 _file: file,

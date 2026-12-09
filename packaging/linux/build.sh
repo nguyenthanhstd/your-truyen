@@ -111,7 +111,7 @@ RUN
   Saves and configuration live outside this folder, under
   \${XDG_CONFIG_HOME:-~/.config}/your_truyen and
   \${XDG_DATA_HOME:-~/.local/share}/your_truyen
-  (see docs/PLAYTEST-HANDOFF.md).
+  (see README.md).
 
 FONTS
   The 16 SVN-Avenir Next .ttf files are also compiled into your_truyen.

@@ -64,7 +64,10 @@ step "Packaging your_truyen ${APP_VERSION} for macOS ${ARCH_SLUG}"
 
 # --- Pre-flight: the 16 embedded fonts ------------------------------------
 [[ -d "${FONTS_SRC_DIR}" ]] || fail "Font directory missing: ${FONTS_SRC_DIR}"
-mapfile -t FONT_FILES < <(find "${FONTS_SRC_DIR}" -maxdepth 1 -type f -name '*.ttf' -print | LC_ALL=C sort)
+FONT_FILES=()
+while IFS= read -r font_path; do
+    FONT_FILES+=("${font_path}")
+done < <(find "${FONTS_SRC_DIR}" -maxdepth 1 -type f -name '*.ttf' -print | LC_ALL=C sort)
 FONT_COUNT="${#FONT_FILES[@]}"
 if [[ "${FONT_COUNT}" -ne "${EXPECTED_FONT_COUNT}" ]]; then
     fail "Expected exactly ${EXPECTED_FONT_COUNT} SVN-Avenir Next .ttf files in ${FONTS_SRC_DIR}, found ${FONT_COUNT}"
@@ -163,7 +166,7 @@ RUN
       xattr -dr com.apple.quarantine "${APP_NAME_BUNDLE}"
 
   Saves and configuration live outside the bundle, under
-  ~/Library/Application Support/${BUNDLE_IDENTIFIER}/ (see docs/PLAYTEST-HANDOFF.md).
+  ~/Library/Application Support/${BUNDLE_IDENTIFIER}/ (see README.md).
 
 FONTS
   The 16 SVN-Avenir Next .ttf files are also compiled into your_truyen.

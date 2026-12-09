@@ -1,0 +1,2 @@
+# Keep Unix shell scripts with LF line endings on every OS
+*.sh text eol=lf
