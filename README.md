@@ -7,6 +7,19 @@
 
 ---
 
+## Ảnh chụp màn hình
+
+### Chế độ đọc gọn (Giao diện Tối)
+![Chế độ đọc gọn — Giao diện Tối](assets/screenshots/gameplay-compact-dark.png)
+
+### Bố cục 3 cột 25/50/25 (Giao diện Tối)
+![Bố cục 3 cột 25/50/25 — Giao diện Tối](assets/screenshots/gameplay-balanced-dark.png)
+
+### Bố cục 3 cột 25/50/25 (Giao diện Sáng)
+![Bố cục 3 cột 25/50/25 — Giao diện Sáng](assets/screenshots/gameplay-balanced-light.png)
+
+---
+
 ## Điểm nổi bật
 
 - **Rust làm nguồn sự thật (Hybrid Authority):** Người chơi nhập hành động tự do bằng tiếng Việt; AI dẫn truyện và đề xuất diễn biến trong khuôn khổ luật, còn **Rust kiểm chứng, tính toán chỉ số, kẹp biên (auto-clamp), quay RNG tất định và commit nguyên tử vào SQLite**.
@@ -30,7 +43,7 @@
 │   └── ui/          # Giao diện egui/eframe (chat, composer, status, settings, dialogs...)
 ├── migrations/      # 23 file SQL migration append-only
 ├── content/         # Bộ luật mẫu (tu_tien_co_ban/rules.toml)
-├── assets/          # Tài nguyên font mặc định
+├── assets/          # Tài nguyên font mặc định và ảnh chụp minh họa
 ├── packaging/       # Script đóng gói cho Windows, Linux và macOS
 ├── tests/           # Unit, contract, recovery, archive & integration tests
 └── PLAN.md          # Bản kế hoạch giản lược & định hướng đóng góp cho cộng đồng
