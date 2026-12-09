@@ -83,26 +83,26 @@ cargo build --release --locked
 step "Release binary: $(basename -- "${TARGET_BIN}") ($(wc -c < "${TARGET_BIN}") bytes)"
 
 # --- .app bundle skeleton -------------------------------------------------
-rm -rf -- "${DIST_ROOT}"
-mkdir -p -- "${MACOS_DIR}" "${RESOURCES_DIR}/fonts"
+rm -rf "${DIST_ROOT}"
+mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}/fonts"
 
-install -m 0755 -- "${TARGET_BIN}" "${MACOS_DIR}/your_truyen"
-chmod +x -- "${MACOS_DIR}/your_truyen"
+install -m 0755 "${TARGET_BIN}" "${MACOS_DIR}/your_truyen"
+chmod +x "${MACOS_DIR}/your_truyen"
 
 for font in "${FONT_FILES[@]}"; do
-    cp -f -- "${font}" "${RESOURCES_DIR}/fonts/"
+    cp -f "${font}" "${RESOURCES_DIR}/fonts/"
 done
 
-cp -f -- "${REPO_ROOT}/README.md" "${RESOURCES_DIR}/README.md"
+cp -f "${REPO_ROOT}/README.md" "${RESOURCES_DIR}/README.md"
 
 # A LICENSE file is optional here: the crate declares MIT in
-# src/domain/app_meta.rs but the repository currently ships no LICENSE file.
+# src/domain/app_meta.rs.
 shopt -s nullglob
 LICENSE_FILES=("${REPO_ROOT}"/LICENSE*)
 shopt -u nullglob
 if [[ "${#LICENSE_FILES[@]}" -gt 0 ]]; then
     for license in "${LICENSE_FILES[@]}"; do
-        cp -f -- "${license}" "${RESOURCES_DIR}/"
+        cp -f "${license}" "${RESOURCES_DIR}/"
     done
     step "Bundled license file(s): ${LICENSE_FILES[*]##*/}"
 else
@@ -186,11 +186,11 @@ EOF
 # --- SHA256SUMS.txt -------------------------------------------------------
 step 'Writing Contents/Resources/SHA256SUMS.txt'
 (
-    cd -- "${APP_DIR}"
+    cd "${APP_DIR}"
     find . -type f ! -name 'SHA256SUMS.txt' -print \
         | LC_ALL=C sort \
         | while IFS= read -r rel; do
-              shasum -a 256 -- "${rel}"
+              shasum -a 256 "${rel#./}"
           done > "Contents/Resources/SHA256SUMS.txt"
 )
 sed 's/^/    /' "${RESOURCES_DIR}/SHA256SUMS.txt"
@@ -203,5 +203,5 @@ tar -C "${DIST_ROOT}" -czf "${TARBALL}" "${APP_NAME_BUNDLE}"
 [[ -f "${TARBALL}" ]] || fail "Archive was not created: ${TARBALL}"
 
 step "Package ready: ${TARBALL} ($(wc -c < "${TARBALL}") bytes)"
-printf '    SHA256 %s\n' "$(shasum -a 256 -- "${TARBALL}" | cut -d' ' -f1)"
+printf '    SHA256 %s\n' "$(shasum -a 256 "${TARBALL}" | cut -d' ' -f1)"
 printf '\nNOTE: unsigned test artifact - code signing / notarization is NOT configured.\n'
