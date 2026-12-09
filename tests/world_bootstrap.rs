@@ -1,7 +1,6 @@
 #![allow(clippy::field_reassign_with_default)]
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -706,11 +705,14 @@ fn confirm_atomic_bootstrap_crash_before_publish_leaves_no_half_save_or_staging(
 
 #[test]
 fn confirm_atomic_bootstrap_read_only_disk_fails_safely() {
-    let invalid_path = Path::new("Z:\\non_existent_drive_987\\world.sqlite");
+    let dir = tempdir().unwrap();
+    let blocker = dir.path().join("not_a_directory");
+    std::fs::write(&blocker, b"file").unwrap();
+    let invalid_path = blocker.join("world.sqlite");
     let save_id = SaveId::new("save_boot_007").unwrap();
     let draft = WorldDraft::new_minimal();
 
-    let res = bootstrap_world_save(invalid_path, &save_id, &draft);
+    let res = bootstrap_world_save(&invalid_path, &save_id, &draft);
     assert!(res.is_err(), "Must fail gracefully on invalid drive/path");
 }
 

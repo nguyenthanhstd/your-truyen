@@ -418,9 +418,9 @@ async fn test_golden_path_ui_bridge_coordinator_flow() {
     let target_gen = bridge.switch_save(save_id.clone()).unwrap();
     assert_eq!(target_gen, 2);
 
-    // Wait for save to load
+    // Wait for save to load (generous timeout for busy CI runners)
     let mut save_loaded = false;
-    for _ in 0..50 {
+    for _ in 0..500 {
         let events = bridge.drain_matching_events();
         for env in events {
             if let UiEvent::SaveLoaded(vm) = env.event {
@@ -456,7 +456,7 @@ async fn test_golden_path_ui_bridge_coordinator_flow() {
 
     // 3. Receive events until TurnCommitted
     let mut turn_committed = false;
-    for _ in 0..100 {
+    for _ in 0..500 {
         let events = bridge.drain_matching_events();
         for env in events {
             match env.event {

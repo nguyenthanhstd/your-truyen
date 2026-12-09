@@ -289,8 +289,12 @@ fn test_sqlite_corrupt_database_file_detected() {
 
 #[test]
 fn test_sqlite_readonly_directory_returns_io_error() {
-    let bad_path = std::path::Path::new("Z:\\non_existent_folder_abc\\test.sqlite");
-    let res = open_save_connection(bad_path);
+    let dir = tempdir().unwrap();
+    let bad_path = dir
+        .path()
+        .join("non_existent_folder_abc")
+        .join("test.sqlite");
+    let res = open_save_connection(&bad_path);
     assert!(
         res.is_err(),
         "Opening SQLite in non-existent directory must return error"
